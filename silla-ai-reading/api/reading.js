@@ -247,12 +247,12 @@ async function callOpenAI(prompt, provider, fetchImpl) {
 
 /* ───── 로컬 테스트 전용 Mock (MOCK_AI=1 일 때만) ───── */
 const FLOW_BY_TOPIC = {
-  love:   { flow: '서로의 속도를 맞추며 관계의 선을 분명히 긋는 흐름', action: '상대에게 바라는 것과 내가 감당할 수 있는 선을 한 문장씩 적어 보세요.' },
-  work:   { flow: '걸림돌을 정리하고 판을 다시 짜는 흐름', action: '지금 막고 있는 조건을 한 줄로 적고, 내가 통제할 수 있는 것과 바깥 조건을 나눠 보세요.' },
-  money:  { flow: '새는 곳을 막고 들어오는 길을 재정비하는 흐름', action: '이번 달 들어오고 나간 돈 중 미뤄 둔 항목 하나를 오늘 확인해 보세요.' },
-  people: { flow: '거리를 조절하며 신뢰를 다시 쌓는 흐름', action: '그 사람에게 바라는 것과 실제로 확인된 사실을 나눠서 적어 보세요.' },
-  study:  { flow: '방향을 점검하고 기초를 다시 세우는 흐름', action: '이번 주에 끝낼 수 있는 분량 하나만 정해 시간표에 박아 두세요.' },
-  mind:   { flow: '기운을 안으로 모으고 하루의 순서를 정하는 흐름', action: '오늘 꼭 해야 할 일 하나만 골라 먼저 끝내 보세요.' }
+  '연애':   { flow: '서로의 속도를 맞추며 관계의 선을 분명히 긋는 흐름', action: '상대에게 바라는 것과 내가 감당할 수 있는 선을 한 문장씩 적어 보세요.' },
+  '직업 / 적성':   { flow: '걸림돌을 정리하고 판을 다시 짜는 흐름', action: '지금 막고 있는 조건을 한 줄로 적고, 내가 통제할 수 있는 것과 바깥 조건을 나눠 보세요.' },
+  '금전 / 거래':  { flow: '새는 곳을 막고 들어오는 길을 재정비하는 흐름', action: '이번 달 들어오고 나간 돈 중 미뤄 둔 항목 하나를 오늘 확인해 보세요.' },
+  '가족 / 대인': { flow: '거리를 조절하며 신뢰를 다시 쌓는 흐름', action: '그 사람에게 바라는 것과 실제로 확인된 사실을 나눠서 적어 보세요.' },
+  '학업 / 합격':  { flow: '방향을 점검하고 기초를 다시 세우는 흐름', action: '이번 주에 끝낼 수 있는 분량 하나만 정해 시간표에 박아 두세요.' },
+  '상황 / 이미지':   { flow: '기운을 안으로 모으고 하루의 순서를 정하는 흐름', action: '오늘 꼭 해야 할 일 하나만 골라 먼저 끝내 보세요.' }
 };
 
 function buildMockRaw(req, prompt) {
@@ -262,7 +262,7 @@ function buildMockRaw(req, prompt) {
     return ks.slice(0, 4);
   };
   const q = req.question || `${req.topicLabel} 전반의 흐름`;
-  const flow = FLOW_BY_TOPIC[req.topic] || FLOW_BY_TOPIC.mind;
+  const flow = FLOW_BY_TOPIC[req.topic] || FLOW_BY_TOPIC['상황 / 이미지'];
   const c0 = req.cards[0].card;
   const c0ori = req.cards[0].orientation === 'reversed' ? '역방향' : '정방향';
   const c0kw = pickKw(c0);
