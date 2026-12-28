@@ -200,16 +200,16 @@ async function main() {
   });
 
   console.log('\n=== 2. 프롬프트 · 안전 필터 단위 검증 ===');
-  const reqBase = { question: TEST_Q, topic: 'work', mode: 'self', spread: 'one', cards: [{ num: 35, orientation: 'upright' }] };
+  const reqBase = { question: TEST_Q, topic: '사업 / 계약', mode: 'self', spread: 'one', cards: [{ num: 35, orientation: 'upright' }] };
 
   test('요청 검증: 잘못된 카드 번호/장수/모드 → ValidationError', () => {
-    assert.throws(() => prompt.normalizeRequest({ question: 'q', topic: 'work', mode: 'self', spread: 'one', cards: [{ num: 58 }] }), /1~57/);
-    assert.throws(() => prompt.normalizeRequest({ question: 'q', topic: 'work', mode: 'self', spread: 'three', cards: [{ num: 1 }, { num: 1 }, { num: 2 }] }), /서로 다른/);
-    assert.throws(() => prompt.normalizeRequest({ question: 'q', topic: 'work', mode: 'tone', spread: 'one', cards: [{ num: 1 }] }), /mode/);
-    assert.throws(() => prompt.normalizeRequest({ question: 'q', topic: 'work', mode: 'self', spread: 'one', cards: [] }), /카드/);
+    assert.throws(() => prompt.normalizeRequest({ question: 'q', topic: '사업 / 계약', mode: 'self', spread: 'one', cards: [{ num: 58 }] }), /1~57/);
+    assert.throws(() => prompt.normalizeRequest({ question: 'q', topic: '사업 / 계약', mode: 'self', spread: 'three', cards: [{ num: 1 }, { num: 1 }, { num: 2 }] }), /서로 다른/);
+    assert.throws(() => prompt.normalizeRequest({ question: 'q', topic: '사업 / 계약', mode: 'tone', spread: 'one', cards: [{ num: 1 }] }), /mode/);
+    assert.throws(() => prompt.normalizeRequest({ question: 'q', topic: '사업 / 계약', mode: 'self', spread: 'one', cards: [] }), /카드/);
     const ok = prompt.normalizeRequest({ question: '  ' + '가'.repeat(600) + '  ', topic: 'nope', mode: 'consult', spread: 'one', cards: [{ num: 35, orientation: 'reversed', name: '가짜' }], todayEnergy: { ganji: '丙子(병자)', ohaeng: '火', relation: '재성', advice: 'x' } });
     assert.strictEqual(ok.question.length, 500);
-    assert.strictEqual(ok.topic, 'mind');
+    assert.strictEqual(ok.topic, '상황 / 이미지');
     assert.strictEqual(ok.cards[0].card.name, '선도성모');
     assert.strictEqual(ok.cards[0].orientation, 'reversed');
   });
@@ -225,7 +225,7 @@ async function main() {
   test('자점(self) 프롬프트: 공식 카드 데이터(No.35 선도성모·핵심·4대 상징·의미) 서버 주입', () => {
     const u = pSelf.user;
     assert.ok(u.includes(TEST_Q));
-    assert.ok(u.includes('[주제] 일·사업'));
+    assert.ok(u.includes('[선택 영역] 사업 / 계약'));
     assert.ok(u.includes('No.35 선도성모 (Seondo Seongmo) · 정방향'));
     assert.ok(u.includes('생명의 근원, 깊은 바다처럼 품어 안는 자애로운 보호'));
     assert.ok(u.includes('4대 상징'));
@@ -252,7 +252,7 @@ async function main() {
     assert.ok(p.user.includes('상담 할 때'));
   });
   test('쓰리카드 프롬프트: 과거/현재/미래 3장 + interaction/cardRoles 스키마', () => {
-    const norm = prompt.normalizeRequest({ question: '새 사업 아이디어를 지금 밀어도 될까요?', topic: 'work', mode: 'self', spread: 'three', cards: [{ num: 1 }, { num: 35 }, { num: 57 }] });
+    const norm = prompt.normalizeRequest({ question: '새 사업 아이디어를 지금 밀어도 될까요?', topic: '사업 / 계약', mode: 'self', spread: 'three', cards: [{ num: 1 }, { num: 35 }, { num: 57 }] });
     const p = prompt.buildPrompt(norm);
     assert.ok(p.user.includes('[과거] No.1 금색 알'));
     assert.ok(p.user.includes('[현재] No.35 선도성모'));
@@ -434,7 +434,7 @@ async function main() {
     const r1 = await httpReq(port, 'POST', '/api/reading', '{bad json');
     assert.strictEqual(r1.status, 400);
     assert.strictEqual(r1.json.code, 'bad_request');
-    const r2 = await httpReq(port, 'POST', '/api/reading', { question: 'q', topic: 'work', mode: 'self', spread: 'one', cards: [{ num: 99 }] });
+    const r2 = await httpReq(port, 'POST', '/api/reading', { question: 'q', topic: '사업 / 계약', mode: 'self', spread: 'one', cards: [{ num: 99 }] });
     assert.strictEqual(r2.status, 400);
     assert.ok(r2.json.message.includes('1~57'));
   });
@@ -452,7 +452,7 @@ async function main() {
 
   await testAsync('MOCK_AI=1 자점: 구조 검증 + 서버 공식 카드명 + 금지 키워드 0건', async () => {
     clearAIEnv(); process.env.MOCK_AI = '1';
-    const tampered = { question: TEST_Q, topic: 'work', mode: 'self', spread: 'one', cards: [{ num: 35, orientation: 'upright', name: '가짜카드', core: '가짜' }] };
+    const tampered = { question: TEST_Q, topic: '사업 / 계약', mode: 'self', spread: 'one', cards: [{ num: 35, orientation: 'upright', name: '가짜카드', core: '가짜' }] };
     const r = await httpReq(port, 'POST', '/api/reading', tampered);
     assert.strictEqual(r.status, 200);
     assert.strictEqual(r.json.ok, true);
@@ -483,7 +483,7 @@ async function main() {
 
   await testAsync('MOCK_AI=1 쓰리카드: interaction + cardRoles 3장', async () => {
     clearAIEnv(); process.env.MOCK_AI = '1';
-    const r = await httpReq(port, 'POST', '/api/reading', { question: '새 사업 아이디어를 지금 밀어도 될까요?', topic: 'work', mode: 'self', spread: 'three', cards: [{ num: 1 }, { num: 35, orientation: 'reversed' }, { num: 57 }] });
+    const r = await httpReq(port, 'POST', '/api/reading', { question: '새 사업 아이디어를 지금 밀어도 될까요?', topic: '사업 / 계약', mode: 'self', spread: 'three', cards: [{ num: 1 }, { num: 35, orientation: 'reversed' }, { num: 57 }] });
     assert.strictEqual(r.status, 200);
     const res = r.json.result;
     assert.ok(res.interaction.length > 20);
