@@ -31,7 +31,27 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="wrap">
+<!-- ═══════ 구매자 입장 게이트 — 이름 + 전화번호 뒤 4자리 ═══════ -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="gate-card">
+    <div class="gate-emblem" aria-hidden="true">✦</div>
+    <p class="gate-kicker">구매자 전용 입장</p>
+    <h2 id="gate-title">신라의 속삭임<span>천년의 이야기 · AI 실전 리딩</span></h2>
+    <p class="gate-lead">구매하실 때 입력한 <b>이름</b>과 <b>전화번호 뒤 4자리</b>를 넣어 주세요.</p>
+    <form class="gate-form" id="gate-form" novalidate hidden>
+      <label class="gate-label" for="gate-name">이름</label>
+      <input class="gate-input" id="gate-name" name="name" type="text" autocomplete="name" maxlength="40" placeholder="주문 시 입력한 이름" enterkeyhint="next" required>
+      <label class="gate-label" for="gate-last4">전화번호 뒤 4자리</label>
+      <input class="gate-input gate-last4" id="gate-last4" name="last4" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" enterkeyhint="done" required>
+      <p class="gate-error" id="gate-error" role="alert" hidden></p>
+      <button type="submit" class="btn primary full gate-submit" id="gate-submit">입장하기</button>
+    </form>
+    <p class="gate-checking" id="gate-checking">입장 정보를 확인하는 중…</p>
+    <p class="gate-note">명단에서 확인된 구매자만 입장할 수 있어요. 확인이 어려우면 구매하신 곳으로 문의해 주세요.</p>
+  </div>
+</div>
+
+<div class="wrap" id="app-wrap" aria-hidden="true">
   <header class="top">
     <svg class="emblem" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M32 55c-9 0-17-6-20-15 5-1 10 0 13 3-3-8-1-15 7-21 8 6 10 13 7 21 3-3 8-4 13-3-3 9-11 15-20 15z"/><path d="M32 55c-5-9-5-18 0-28 5 10 5 19 0 28z"/><path d="M13 40c6-9 13-15 19-17M51 40c-6-9-13-15-19-17"/></g></svg>
     <div>
@@ -199,6 +219,7 @@
   </main>
 
   <p class="brand-foot">묘월당 · 천년의 이야기, 신라의 속삭임</p>
+  <p class="whoami" id="whoami" hidden><span id="who-name"></span> 님으로 입장 중 · <button type="button" class="who-out" id="btn-logout">나가기</button></p>
 </div>
 
 <!-- 카드 상세 시트 -->

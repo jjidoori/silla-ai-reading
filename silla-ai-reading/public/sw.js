@@ -1,7 +1,7 @@
 /* 신라의 속삭임 · AI 실전 리딩 — 서비스 워커 (PWA 오프라인 셸)
    · /api/* 는 항상 네트워크 (캐시 금지 — AI 응답은 실시간)
    · 카드 이미지 /cards/* 는 캐시 우선, 정적 파일은 stale-while-revalidate */
-const CACHE = 'silla-ai-reading-v1';
+const CACHE = 'silla-ai-reading-v2';
 const CORE = [
   '/', '/index.html', '/styles.css', '/app.js', '/readings.js', '/modes.js',
   '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'

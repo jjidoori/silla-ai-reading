@@ -257,6 +257,143 @@
   };
   if (state.topic !== 'love') state.subtopic = '';
 
+  /* ───── 구매자 입장 게이트 (이름 + 전화번호 뒤 4자리) ───── */
+  var AUTH_KEY = 'sri:auth';
+  var authState = { token: lsGet(AUTH_KEY) || '', name: '', open: true, busy: false, pending: null };
+
+  function authHeaders(extra) {
+    var h = extra || {};
+    if (authState.token) h['Authorization'] = 'Bearer ' + authState.token;
+    return h;
+  }
+  function showGateError(msg) {
+    var e = document.getElementById('gate-error');
+    if (!e) return;
+    e.textContent = msg || '';
+    e.hidden = !msg;
+  }
+  function setWhoami() {
+    var box = document.getElementById('whoami');
+    var nm = document.getElementById('who-name');
+    if (!box || !nm) return;
+    if (authState.name) { nm.textContent = authState.name; box.hidden = false; }
+    else { box.hidden = true; }
+  }
+  function gateBusy(on) {
+    authState.busy = !!on;
+    var btn = document.getElementById('gate-submit');
+    if (btn) { btn.disabled = !!on; btn.textContent = on ? '확인 중…' : '입장하기'; }
+  }
+  function setGateOpen(open, msg, keepForm) {
+    authState.open = !!open;
+    var gate = document.getElementById('gate');
+    var wrap = document.getElementById('app-wrap');
+    document.body.classList.toggle('gate-open', !!open);
+    if (gate) gate.hidden = !open;
+    if (wrap) wrap.setAttribute('aria-hidden', open ? 'true' : 'false');
+    var form = document.getElementById('gate-form');
+    var checking = document.getElementById('gate-checking');
+    if (open) {
+      if (form) form.hidden = false;
+      if (checking) checking.hidden = true;
+      showGateError(msg || '');
+      if (!keepForm) {
+        var nameEl = document.getElementById('gate-name');
+        if (nameEl && !nameEl.value) setTimeout(function () { try { nameEl.focus(); } catch (e) {} }, 30);
+      }
+    } else {
+      showGateError('');
+      if (form) { form.hidden = false; form.reset(); }
+      if (checking) checking.hidden = true;
+      gateBusy(false);
+    }
+  }
+  function authEntered(name, token) {
+    if (token) { authState.token = token; lsSet(AUTH_KEY, token); }
+    authState.name = name || '';
+    setWhoami();
+    setGateOpen(false);
+  }
+  function authLost(msg) {
+    authState.token = '';
+    authState.name = '';
+    lsDel(AUTH_KEY);
+    setWhoami();
+    setGateOpen(true, msg || '', true);
+  }
+  function initAuth() {
+    var form = document.getElementById('gate-form');
+    var checking = document.getElementById('gate-checking');
+    var gate = document.getElementById('gate');
+    if (gate) gate.hidden = false;
+    document.body.classList.add('gate-open');
+    if (form) form.hidden = true;
+    if (checking) checking.hidden = false;
+    var wrap = document.getElementById('app-wrap');
+    if (wrap) wrap.setAttribute('aria-hidden', 'true');
+    fetch('/api/verify', { method: 'GET', headers: authHeaders(), credentials: 'same-origin' })
+      .then(function (res) {
+        return res.json().then(function (j) { return { status: res.status, body: j }; }, function () { return { status: res.status, body: {} }; });
+      })
+      .then(function (r) {
+        var b = r.body || {};
+        if (r.status === 200 && b.ok) {
+          authEntered(b.displayName || '구매자', '');
+          return;
+        }
+        if (authState.token) { authState.token = ''; lsDel(AUTH_KEY); }
+        setGateOpen(true, '', false);
+      })
+      .catch(function () {
+        setGateOpen(true, '서버에 연결하지 못했어요. 연결을 확인하고 다시 시도해 주세요.', false);
+      });
+  }
+  function handleGateSubmit(ev) {
+    if (ev) ev.preventDefault();
+    if (authState.busy) return;
+    var nameEl = document.getElementById('gate-name');
+    var l4El = document.getElementById('gate-last4');
+    var name = String(nameEl ? nameEl.value : '').replace(/\s+/g, '');
+    var last4 = String(l4El ? l4El.value : '').replace(/\D/g, '');
+    if (!name) { showGateError('이름을 입력해 주세요.'); if (nameEl) nameEl.focus(); return; }
+    if (last4.length !== 4) { showGateError('전화번호 뒤 4자리를 숫자 4자리로 입력해 주세요.'); if (l4El) l4El.focus(); return; }
+    showGateError('');
+    gateBusy(true);
+    fetch('/api/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ name: name, last4: last4 })
+    }).then(function (res) {
+      return res.json().then(function (j) { return { status: res.status, body: j }; }, function () {
+        return { status: res.status, body: { ok: false, message: '서버 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.' } };
+      });
+    }).then(function (r) {
+      gateBusy(false);
+      var b = r.body || {};
+      if (r.status === 200 && b.ok) {
+        authEntered(b.displayName || name, b.token || '');
+        flashToast((b.displayName || name) + '님, 환영합니다');
+        var pending = authState.pending;
+        authState.pending = null;
+        if (pending && pending.rec) requestReading(pending.rec, pending.mode);
+        return;
+      }
+      var msg = b.message || (r.status === 401 ? '구매자 명단에서 확인되지 않았어요. 주문 시 입력한 이름과 전화번호 뒤 4자리를 다시 확인해 주세요.' : '입장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      showGateError(msg);
+      if (l4El) { l4El.focus(); l4El.select(); }
+    }).catch(function () {
+      gateBusy(false);
+      showGateError('서버에 연결하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
+    });
+  }
+  function handleLogout() {
+    fetch('/api/verify', { method: 'DELETE', credentials: 'same-origin', headers: authHeaders() }).catch(function () {});
+    authState.pending = null;
+    authLost('');
+    flashToast('나왔습니다');
+  }
+
   /* ───── 기록·뽑은 카드 저장소 ───── */
   function validRecShape(r) {
     return !!(r && typeof r === 'object' && typeof r.id === 'string' && typeof r.ts === 'number' && isFinite(r.ts) && Array.isArray(r.cards));
@@ -834,7 +971,8 @@
     };
     fetch('/api/reading', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      credentials: 'same-origin',
       body: JSON.stringify(payload)
     }).then(function (res) {
       return res.json().then(function (j) { return { status: res.status, body: j }; }, function () {
@@ -843,6 +981,16 @@
     }).then(function (r) {
       if (state.reqSeq !== seq || state.rec !== rec) return;
       var body = r.body || {};
+      if (r.status === 401 || body.code === 'unauthorized') {
+        // 토큰이 만료·무효 → 게이트를 다시 띄우고, 입장하면 같은 요청을 이어서 보낸다
+        authState.pending = { rec: rec, mode: mode };
+        state.loading = false;
+        state.loadingMode = null;
+        state.error = null;
+        authLost('다시 입장해 주세요. 이름과 전화번호 뒤 4자리를 확인해 주세요.');
+        renderAIBox();
+        return;
+      }
       if (body.ok) {
         if (!rec.entries) rec.entries = {};
         rec.entries[mode] = { status: 'ok', provider: body.provider || 'ai', model: body.model || '', mock: !!body.mock, result: body.result, at: Date.now() };
@@ -1436,6 +1584,7 @@
     fillDeckSelects();
     renderDeck();
     renderLog();
+    initAuth();
 
     var hash = (location.hash || '').replace('#', '');
     setTab(['today', 'read', 'deck', 'log'].indexOf(hash) >= 0 ? hash : 'today');
@@ -1456,6 +1605,7 @@
     if (/[?&]test=1/.test(location.search)) {
       window.__sillaTest = {
         state: state,
+        auth: authState,
         setTab: setTab,
         pickCardNum: function (num, orientation) {
           var idx = -1, i;
@@ -1566,6 +1716,15 @@
       renderDeck();
       return;
     }
+    if (id === 'gate-last4') {
+      var digits = String(e.target.value || '').replace(/\D/g, '').slice(0, 4);
+      if (e.target.value !== digits) e.target.value = digits;
+      return;
+    }
+  });
+
+  document.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'gate-form') { handleGateSubmit(e); }
   });
 
   var _inited = false;
@@ -1582,5 +1741,6 @@
     if (t.closest('#deck-back-toggle')) { state.deckBacks = !state.deckBacks; renderDeck(); return; }
     if (t.closest('#btn-export')) { exportBackup(); return; }
     if (t.closest('#btn-restore')) { var f = document.getElementById('restore-file'); if (f) f.click(); return; }
+    if (t.closest('#btn-logout')) { handleLogout(); return; }
   });
 })();

@@ -508,6 +508,54 @@ textarea.q-input{resize:vertical; min-height:76px; line-height:1.55;}
 /* ── 브랜드 한 줄 ── */
 .brand-foot{text-align:center; font-family:var(--serif); font-size:12px; letter-spacing:.12em; color:var(--mint); opacity:.72; margin:22px 0 0; word-break:keep-all;}
 
+/* ── 구매자 입장 게이트 ── */
+body.gate-open{overflow:hidden;}
+.gate{
+  position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center;
+  padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom)); overflow-y:auto;
+  background:
+    radial-gradient(120% 60% at 88% -8%, rgba(235,174,192,.20), rgba(235,174,192,0) 58%),
+    radial-gradient(90% 55% at -10% 108%, rgba(31,138,120,.40), rgba(31,138,120,0) 62%),
+    linear-gradient(168deg, #0B3833 0%, #0E4D45 44%, #093029 78%, #072B27 100%);
+}
+.gate-card{
+  position:relative; width:100%; max-width:420px; margin:auto; padding:28px 22px 22px; border-radius:26px;
+  border:1px solid var(--line-gold); text-align:center;
+  background:linear-gradient(168deg, rgba(14,77,69,.97), rgba(7,43,39,.99));
+  box-shadow:0 24px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(247,220,227,.12), inset 0 0 0 1px rgba(6,38,34,.4);
+}
+.gate-emblem{
+  width:52px; height:52px; margin:0 auto 10px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  color:var(--gold); font-size:22px; border:1px solid var(--line-gold);
+  background:radial-gradient(circle at 30% 25%, rgba(235,217,174,.28), rgba(235,174,192,.10) 60%, rgba(0,0,0,0) 100%);
+}
+.gate-kicker{margin:0 0 6px; font-size:11.5px; font-weight:700; letter-spacing:.18em; color:var(--pink2);}
+.gate-card h2{margin:0 0 12px; font-family:var(--serif); font-size:23px; font-weight:700; line-height:1.3; color:var(--ivory); word-break:keep-all;}
+.gate-card h2 span{display:block; margin-top:4px; font-family:var(--sans); font-size:13.5px; font-weight:600; letter-spacing:.08em; color:var(--pink2);}
+.gate-lead{margin:0 0 18px; font-size:14.5px; color:var(--dim); line-height:1.6; word-break:keep-all;}
+.gate-lead b{color:var(--pink); font-weight:700;}
+.gate-form{text-align:left;}
+.gate-label{display:block; margin:0 0 6px; font-size:12.5px; font-weight:700; letter-spacing:.06em; color:var(--pink2);}
+.gate-input{
+  width:100%; min-height:50px; margin-bottom:14px; border-radius:14px; border:1px solid var(--line);
+  background:rgba(4,28,25,.66); color:var(--ivory); font-family:inherit; font-size:16px; padding:10px 14px;
+  outline:none; transition:border-color .2s, box-shadow .2s; appearance:none; -webkit-appearance:none;
+}
+.gate-input::placeholder{color:rgba(201,223,216,.55);}
+.gate-input:focus{border-color:var(--pink3); box-shadow:0 0 0 3px rgba(235,174,192,.18);}
+.gate-input.gate-last4{font-size:20px; font-weight:700; letter-spacing:.32em; font-variant-numeric:tabular-nums;}
+.gate-input.gate-last4::placeholder{letter-spacing:.32em; font-weight:600;}
+.gate-error{margin:-4px 0 12px; padding:10px 12px; border-radius:12px; border:1px solid rgba(235,174,192,.36); background:rgba(122,40,60,.26); color:#FFD9E2; font-size:13.5px; line-height:1.5; word-break:keep-all;}
+.gate-submit{margin-top:4px; min-height:52px; font-size:16px;}
+.gate-submit:disabled{opacity:.55; cursor:default;}
+.gate-checking{margin:6px 0 0; padding:14px 0; font-size:14px; color:var(--mint);}
+.gate-checking::before{content:""; display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px; border-radius:50%; border:2px solid rgba(247,220,227,.35); border-top-color:var(--pink3); animation:gateSpin .8s linear infinite;}
+@keyframes gateSpin{to{transform:rotate(360deg);}}
+.gate-note{margin:14px 0 0; font-size:12px; line-height:1.55; color:var(--mint); opacity:.82; word-break:keep-all;}
+.whoami{margin:10px 0 0; text-align:center; font-size:12px; color:var(--mint); opacity:.88;}
+.who-out{margin-left:4px; padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:rgba(7,43,39,.4); color:var(--pink2); font-size:12px; font-weight:700; cursor:pointer;}
+.who-out:focus-visible{outline:2px solid var(--pink3); outline-offset:2px;}
+
 /* ── 넓은 화면 ── */
 html[data-wide] .wrap{max-width:860px; padding-left:24px; padding-right:24px;}
 html[data-wide] .tabs-wrap{margin-left:-24px; margin-right:-24px; padding-left:24px; padding-right:24px;}
