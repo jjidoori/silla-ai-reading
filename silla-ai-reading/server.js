@@ -1,6 +1,6 @@
 'use strict';
 /* 로컬 개발·검증용 zero-dependency 서버
-   · public/ 정적 파일 서빙 + POST /api/reading → api/reading.js (Vercel Serverless 와 동일 핸들러)
+   · public/ 정적 파일 서빙 + /api/reading · /api/verify → api/*.js (Vercel Serverless 와 동일 핸들러)
    · 사용법: node server.js  (PORT 기본 3000)  /  npm run dev
    · .env 파일이 있으면 자동으로 읽습니다 (GEMINI_API_KEY 등). */
 
@@ -50,10 +50,10 @@ const SECURITY_HEADERS = {
   'X-Frame-Options': 'SAMEORIGIN'
 };
 
-let readingHandler = null;
-function getReadingHandler() {
-  if (!readingHandler) readingHandler = require('./api/reading.js');
-  return readingHandler;
+const apiHandlers = {};
+function getApiHandler(name) {
+  if (!apiHandlers[name]) apiHandlers[name] = require('./api/' + name + '.js');
+  return apiHandlers[name];
 }
 
 function safeStaticPath(urlPath) {
@@ -76,8 +76,9 @@ function createServer() {
     let pathname = '/';
     try { pathname = new URL(req.url, 'http://localhost').pathname; } catch (e) { return send(res, 400, 'Bad Request'); }
 
-    if (pathname === '/api/reading') {
-      Promise.resolve(getReadingHandler()(req, res)).catch((err) => {
+    if (pathname === '/api/reading' || pathname === '/api/verify') {
+      const apiName = pathname === '/api/reading' ? 'reading' : 'verify';
+      Promise.resolve(getApiHandler(apiName)(req, res)).catch((err) => {
         console.error('[server] api error', err);
         if (!res.headersSent) send(res, 500, JSON.stringify({ ok: false, code: 'server_error' }), { 'Content-Type': 'application/json; charset=utf-8' });
         else res.end();
@@ -121,6 +122,7 @@ if (require.main === module) {
   createServer().listen(port, host, () => {
     console.log(`신라의 속삭임 · AI 실전 리딩 — http://localhost:${port}`);
     console.log(`  AI: ${process.env.MOCK_AI === '1' ? 'MOCK' : (process.env.GEMINI_API_KEY ? 'Gemini' : (process.env.OPENAI_API_KEY ? 'OpenAI' : '키 미연결 (미리보기 모드)'))}`);
+    console.log(`  인증: ${String(process.env.AUTH_DISABLED).toLowerCase() === 'true' ? '해제(AUTH_DISABLED=true — 로컬 전용)' : (process.env.BUYER_SHEET_CSV_URL ? '구매자 시트 CSV' : (process.env.BUYERS_JSON ? 'BUYERS_JSON' : '명단 미연결 (503 auth_not_configured)'))}`);
   });
 }
 

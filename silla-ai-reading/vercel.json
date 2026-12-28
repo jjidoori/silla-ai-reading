@@ -6,6 +6,10 @@
     "api/reading.js": {
       "maxDuration": 30,
       "includeFiles": "lib/**"
+    },
+    "api/verify.js": {
+      "maxDuration": 15,
+      "includeFiles": "lib/**"
     }
   },
   "headers": [
