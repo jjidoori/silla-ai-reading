@@ -513,8 +513,8 @@ async function main() {
       const r = await httpReq(port, 'POST', '/api/reading', reqBase);
       assert.strictEqual(r.status, 200, r.text);
       assert.strictEqual(r.json.provider, 'gemini');
-      assert.strictEqual(r.json.model, 'gemini-2.5-flash');
-      assert.ok(captured.url.includes('generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'));
+      assert.strictEqual(r.json.model, 'gemini-flash-latest');
+      assert.ok(captured.url.includes('generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent'));
       assert.strictEqual(captured.opts.headers['x-goog-api-key'], 'test-gemini-key');
       const b = captured.body;
       assert.ok(b.systemInstruction.parts[0].text.includes('자점 볼 때'));
