@@ -1,0 +1,23 @@
+{
+  "name": "신라의 속삭임 · AI 실전 리딩",
+  "short_name": "신라 리딩",
+  "description": "『천년의 이야기, 신라의 속삭임』 57장 오라클 카드 × AI 실전 리딩 — 자점 볼 때는 나의 시선 전개, 상담 할 때는 근거형 상담 멘트.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#072B27",
+  "theme_color": "#0A352F",
+  "categories": ["lifestyle", "entertainment", "books"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "리딩 시작", "short_name": "리딩", "url": "/#read", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "오늘의 오행", "short_name": "오행", "url": "/#today", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

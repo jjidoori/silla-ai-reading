@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A352F">
+<title>신라의 속삭임 · AI 실전 리딩 치트키</title>
+<meta name="description" content="『천년의 이야기, 신라의 속삭임』 57장 오라클 카드로 질문에 꼭 맞는 실전 리딩을 — 자점 볼 때는 나의 시선 전개, 상담 할 때는 근거형 상담 멘트. 오늘의 오행과 AI 심화 리딩.">
+<meta name="application-name" content="신라의 속삭임">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="신라 리딩">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="신라의 속삭임 · AI 실전 리딩">
+<meta property="og:title" content="신라의 속삭임 · AI 실전 리딩 치트키">
+<meta property="og:description" content="이 카드가 내 질문에 얼마나 잘 어우러질까 — 57장 신라 오라클 카드 × AI 실전 리딩. 자점은 나의 시선 전개, 상담은 근거형 멘트.">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="/icons/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="신라의 속삭임 · AI 실전 리딩 치트키">
+<meta name="twitter:description" content="57장 신라 오라클 카드 × AI 실전 리딩 — 자점 볼 때 / 상담 할 때.">
+<meta name="twitter:image" content="/icons/og-cover.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <svg class="emblem" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M32 55c-9 0-17-6-20-15 5-1 10 0 13 3-3-8-1-15 7-21 8 6 10 13 7 21 3-3 8-4 13-3-3 9-11 15-20 15z"/><path d="M32 55c-5-9-5-18 0-28 5 10 5 19 0 28z"/><path d="M13 40c6-9 13-15 19-17M51 40c-6-9-13-15-19-17"/></g></svg>
+    <div>
+      <h1>신라의 속삭임</h1>
+      <p class="sub">천년의 이야기 · AI 실전 리딩</p>
+    </div>
+    <span class="brand-tag">AI × K-타로</span>
+  </header>
+  <div class="hairline"></div>
+
+  <div class="tabs-wrap" id="tabs-wrap">
+    <nav class="tabs" role="tablist" aria-label="화면 고르기">
+      <button type="button" class="tab" role="tab" data-tab="today" aria-selected="true" aria-controls="view-today">오늘의 오행</button>
+      <button type="button" class="tab" role="tab" data-tab="read" aria-selected="false" aria-controls="view-read">리딩</button>
+      <button type="button" class="tab" role="tab" data-tab="deck" aria-selected="false" aria-controls="view-deck">도감</button>
+      <button type="button" class="tab" role="tab" data-tab="log" aria-selected="false" aria-controls="view-log">기록</button>
+    </nav>
+  </div>
+
+  <main>
+    <!-- ═══════ 오늘의 오행 ═══════ -->
+    <section id="view-today" role="tabpanel" aria-label="오늘의 오행">
+      <div class="panel" aria-label="생년월일과 타고난 오행">
+        <p class="label">생년월일 — 타고난 오행</p>
+        <div class="birth-row">
+          <select class="sel" id="sel-year" aria-label="태어난 해"><option value="">태어난 해</option></select>
+          <select class="sel" id="sel-month" aria-label="태어난 달"><option value="">월</option></select>
+          <select class="sel" id="sel-day" aria-label="태어난 날"><option value="">일</option></select>
+        </div>
+        <div class="birth-card empty" id="birth-card"></div>
+        <p class="hint">양력 생일을 넣으면 타고난 일간(日干) 오행과 오늘의 십성을 풀어 드려요. 입력한 값은 이 기기 저장소에만 남습니다.</p>
+      </div>
+
+      <div class="panel" aria-label="오늘의 기운">
+        <p class="label">오늘의 기운</p>
+        <div id="today-box"></div>
+        <div class="sipsin-legend" id="sipsin-legend" aria-label="오행 십성 5종"></div>
+      </div>
+
+      <div class="panel tight" aria-label="오늘의 신라 카드">
+        <p class="label">오늘의 카드 <span class="label-note">하루 한 장 · 생일 기준</span></p>
+        <div class="card-stage">
+          <div class="card-aura" id="card-aura"></div>
+          <div class="oday-card" id="oday-card" role="button" tabindex="0" aria-label="오늘의 카드 뒤집기">
+            <div class="flip-inner" id="oday-inner">
+              <div class="flip-face flip-back"><img id="oday-back" src="/cards/back.webp" alt="카드 뒷면"></div>
+              <div class="flip-face flip-front"><img id="oday-img" src="/cards/back.webp" alt="오늘의 카드 앞면"></div>
+            </div>
+          </div>
+        </div>
+        <p class="card-cap" id="oday-cap">카드를 눌러 오늘의 속삭임을 열어 보세요</p>
+        <div class="card-btns" id="oday-btns">
+          <button type="button" class="btn primary" id="btn-draw" data-act="draw">오늘의 카드 뽑기</button>
+        </div>
+      </div>
+      <div id="today-explain" class="oday-explain"></div>
+    </section>
+
+    <!-- ═══════ 리딩 ═══════ -->
+    <section id="view-read" role="tabpanel" aria-label="리딩" hidden>
+      <!-- STEP 1: 질문 · 볼 때 · 스프레드 -->
+      <div id="step-ask">
+        <div class="panel">
+          <p class="label">무엇이 궁금하신가요</p>
+          <div class="chips" id="topic-chips" role="group" aria-label="주제 선택"></div>
+          <div id="subtopic-wrap" hidden>
+            <p class="sub-q">지금 어떤 사이예요?</p>
+            <div class="chips" id="subtopic-chips" role="group" aria-label="연애 상황"></div>
+          </div>
+          <textarea class="q-input mt10" id="question-input" rows="2" maxlength="500" placeholder="질문을 한 줄로 적어 주세요 (예: 오늘 네이버 패널티가 사라질까요?)" enterkeyhint="done" autocomplete="off" aria-label="질문 입력"></textarea>
+          <div class="q-meta"><span class="q-count" id="q-count">0 / 500</span></div>
+          <p class="sub-h">이런 질문은 어때요?</p>
+          <div class="chips example-chips" id="example-chips" role="group" aria-label="예시 질문"></div>
+        </div>
+
+        <div class="panel">
+          <p class="label">볼 때</p>
+          <div class="mode-grid" id="mode-chips" role="group" aria-label="볼 때 선택"></div>
+          <p class="hint">자점은 ‘나의 시선 전개’ 치트키, 상담은 ‘근거와 접근법’ 멘트로 AI가 질문에 맞춘 심화 리딩을 써 줘요.</p>
+        </div>
+
+        <div class="panel">
+          <p class="label">스프레드 고르기</p>
+          <div class="spreads" role="group" aria-label="스프레드 선택">
+            <button type="button" class="spread" data-spread="one" aria-pressed="true"><b>원카드</b><span>1장 · 지금 이 순간의 핵심</span></button>
+            <button type="button" class="spread" data-spread="three" aria-pressed="false"><b>쓰리카드</b><span>3장 · 과거 → 현재 → 미래</span></button>
+          </div>
+          <button type="button" class="btn primary full mt10" id="btn-to-pick" data-act="to-pick">카드 펼치기 ✦</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: 카드 고르기 -->
+      <div id="step-pick" hidden>
+        <div class="panel tight">
+          <p class="step-hint" id="pick-hint"></p>
+          <div class="picked-row" id="picked-row"></div>
+          <div class="fan" id="fan"></div>
+          <div class="pick-actions">
+            <button type="button" class="btn ghost" data-act="shuffle">↻ 카드 섞기</button>
+            <button type="button" class="btn primary" id="btn-reveal" data-act="reveal" disabled>뒤집어 보기</button>
+          </div>
+          <div style="text-align:center; margin-top:4px;">
+            <button type="button" class="text-btn" data-act="back-ask">← 질문 · 스프레드 다시 고르기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: 결과 -->
+      <div id="step-result" hidden>
+        <div class="panel tight" id="result-head">
+          <div class="q-echo" id="q-echo"></div>
+          <div class="mode-mini" id="result-mode" role="group" aria-label="볼 때 바꾸기"></div>
+          <div class="reveal-row" id="reveal-row"></div>
+        </div>
+        <div id="ai-box"></div>
+        <div class="actions">
+          <button type="button" class="btn primary" data-act="again">같은 질문 · 새 카드</button>
+          <button type="button" class="btn ghost" data-act="to-ask">질문 바꾸기</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════ 57장 도감 ═══════ -->
+    <section id="view-deck" role="tabpanel" aria-label="57장 도감" hidden>
+      <div class="panel tight">
+        <div class="collect">
+          <div class="collect-head">
+            <span class="collect-title">57장 도감</span>
+            <span class="collect-count" id="collect-count"></span>
+          </div>
+          <div class="collect-bar" role="progressbar" aria-label="뽑아 본 카드" aria-valuemin="0" aria-valuemax="57" id="collect-bar"><div class="collect-fill" id="collect-fill"></div></div>
+          <p class="collect-hint" id="collect-hint"></p>
+        </div>
+        <div class="deck-tools">
+          <input class="search-input" id="deck-search" type="search" placeholder="이름 · 번호 · 키워드 검색" autocomplete="off" aria-label="카드 검색">
+          <select class="sel" id="deck-group" aria-label="그룹 필터"></select>
+          <select class="sel" id="deck-jump" aria-label="번호로 찾기"><option value="">번호 점프</option></select>
+        </div>
+        <div class="deck-toolrow">
+          <button type="button" class="chip small-chip" id="deck-back-toggle" aria-pressed="false">뒷면 미리보기</button>
+          <span class="deck-note">조커 53–57은 전용 뒷면(back2) · 카드를 누르면 상세 해설</span>
+        </div>
+      </div>
+      <div id="deck-list"></div>
+      <p class="empty" id="deck-empty" hidden>찾는 카드가 없어요. 다른 낱말이나 그룹으로 찾아보세요.</p>
+    </section>
+
+    <!-- ═══════ 기록 ═══════ -->
+    <section id="view-log" role="tabpanel" aria-label="기록" hidden>
+      <div class="panel tight">
+        <div class="log-tools">
+          <div>
+            <span class="collect-title">리딩 기록</span>
+            <p class="collect-hint" id="log-count-hint"></p>
+          </div>
+          <div class="log-tool-btns">
+            <button type="button" class="btn ghost small" id="btn-export">JSON 백업</button>
+            <button type="button" class="btn ghost small" id="btn-restore">JSON 복원</button>
+          </div>
+        </div>
+      </div>
+      <div id="log-list"></div>
+      <p class="empty" id="log-empty" hidden>아직 남긴 리딩이 없어요.<br>질문을 안고 카드를 한 장 펼쳐 보세요.</p>
+    </section>
+  </main>
+
+  <p class="brand-foot">묘월당 · 천년의 이야기, 신라의 속삭임</p>
+</div>
+
+<!-- 카드 상세 시트 -->
+<div class="sheet-mask" id="sheet-mask" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="카드 상세 해설">
+    <div class="sheet-grab"></div>
+    <button type="button" class="sheet-close" id="sheet-close" aria-label="닫기">✕</button>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<input type="file" id="restore-file" accept="application/json,.json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/readings.js"></script>
+<script src="/modes.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
