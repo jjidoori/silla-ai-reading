@@ -3,8 +3,9 @@
 """
 『신라의 속삭임 · AI 실전 리딩』 헤드리스 Chromium 실캡처 E2E 검증
   · 서버 2대: MOCK_AI=1 서버(리딩 UI 프리뷰) / 키 미연결 서버(정직한 503 미리보기)
+  · 두 서버 모두 BUYERS_JSON + AUTH_SECRET 로 구매자 인증 게이트를 켜 둔다
   · 모바일 390×844 DPR2 + 데스크톱 1280×800
-  · 4탭 전환, 오늘의 오행(1990-01-28 → 재성 · 내가 귀하는 기운 (水→火)), 리딩(자점/상담/쓰리카드),
+  · 구매자 입장 게이트(오류·입장·로그아웃·401 재입장), 4탭 전환, 오늘의 오행(1990-01-28 → 재성 · 내가 극하는 기운 (水→火)), 리딩(자점/상담/쓰리카드),
     키 미연결 미리보기, 도감(조커 back2·14번 비율·검색/그룹/점프), 기록(다시보기/복사/삭제/백업/복원),
     상단 탭 바 불투명 스크롤 검증, 콘솔 에러·404 0건
 실행: LD_LIBRARY_PATH=/workspace/.tmp/libs/usr/lib/x86_64-linux-gnu python3 tests/e2e_check.py
@@ -22,6 +23,9 @@ os.makedirs(OUT, exist_ok=True)
 os.makedirs(SHOTS, exist_ok=True)
 
 BANNED_RE = re.compile(r'임신|출산|성적\s*반응|애액|혼전임신|질환|질병')
+E2E_NAME = '테스트구매자'
+E2E_LAST4 = '4821'
+E2E_Q = '이직을 준비해도 괜찮을까요?'
 fails = []
 passes = []
 
@@ -36,9 +40,12 @@ def start_server(port, mock=False):
     env = os.environ.copy()
     env['PORT'] = str(port); env['HOST'] = '127.0.0.1'
     env['PATH'] = os.path.dirname(NODE) + os.pathsep + env.get('PATH', '')
-    for k in ['GEMINI_API_KEY', 'OPENAI_API_KEY', 'GEMINI_MODEL', 'OPENAI_MODEL', 'MOCK_AI', 'ALLOWED_ORIGINS']:
+    for k in ['GEMINI_API_KEY', 'OPENAI_API_KEY', 'GEMINI_MODEL', 'OPENAI_MODEL', 'MOCK_AI', 'ALLOWED_ORIGINS',
+              'AUTH_DISABLED', 'AUTH_SECRET', 'BUYER_SHEET_CSV_URL', 'BUYERS_JSON', 'VERIFY_RATE_LIMIT_MAX']:
         env.pop(k, None)
     env['RATE_LIMIT_MAX'] = '10000'
+    env['AUTH_SECRET'] = 'e2e-auth-secret-not-for-production'
+    env['BUYERS_JSON'] = json.dumps([{'name': E2E_NAME, 'last4': E2E_LAST4}, '김철수:5678'], ensure_ascii=False)
     if mock:
         env['MOCK_AI'] = '1'
     p = subprocess.Popen([NODE, 'server.js'], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -54,8 +61,8 @@ def start_server(port, mock=False):
     raise RuntimeError(f'server did not start on {port}: {out}')
 
 class Mon:
-    def __init__(self, name, allow_503=False):
-        self.name = name; self.allow_503 = allow_503
+    def __init__(self, name, allow_503=False, allow_401=False):
+        self.name = name; self.allow_503 = allow_503; self.allow_401 = allow_401
         self.console = []; self.pageerr = []; self.reqfail = []; self.responses = []
     def attach(self, page):
         page.on('console', lambda m: self.console.append(m.text) if m.type == 'error' else None)
@@ -63,8 +70,16 @@ class Mon:
         page.on('requestfailed', lambda r: self.reqfail.append((r.url, r.failure)))
         page.on('response', lambda r: self.responses.append((r.status, r.url)))
     def report(self):
-        unexpected_console = [c for c in self.console if not (self.allow_503 and 'status of 503' in c)]
-        unexpected_bad = [(s, u) for (s, u) in self.responses if s >= 400 and not (self.allow_503 and s == 503 and '/api/reading' in u)]
+        def ok_console(c):
+            if self.allow_503 and 'status of 503' in c: return True
+            if self.allow_401 and 'status of 401' in c: return True
+            return False
+        unexpected_console = [c for c in self.console if not ok_console(c)]
+        def ok_bad(s, u):
+            if self.allow_503 and s == 503 and '/api/reading' in u: return True
+            if self.allow_401 and s == 401 and ('/api/verify' in u or '/api/reading' in u): return True
+            return False
+        unexpected_bad = [(s, u) for (s, u) in self.responses if s >= 400 and not ok_bad(s, u)]
         n404 = [x for x in self.responses if x[0] == 404]
         check(f'[{self.name}] 콘솔 에러 0건 (pageerror 0)', len(unexpected_console) == 0 and len(self.pageerr) == 0, (unexpected_console[:3], self.pageerr[:3]))
         check(f'[{self.name}] 404 0건 · 예기치 않은 4xx/5xx 0건', len(n404) == 0 and len(unexpected_bad) == 0, (n404[:3], unexpected_bad[:3]))
@@ -80,6 +95,15 @@ def shot(page, name, full=False):
 
 def wait_text(page, sel, text, timeout=8000):
     page.wait_for_function("([s,t]) => { const e=document.querySelector(s); return !!(e && e.textContent.includes(t)); }", arg=[sel, text], timeout=timeout)
+
+def login(page, name=E2E_NAME, last4=E2E_LAST4):
+    """구매자 입장 게이트에 이름 + 전화번호 뒤 4자리를 넣고 통과"""
+    page.wait_for_selector('#gate-form:not([hidden])', timeout=8000)
+    page.fill('#gate-name', name)
+    page.fill('#gate-last4', last4)
+    page.click('#gate-submit')
+    page.wait_for_selector('#gate', state='hidden', timeout=8000)
+    page.wait_for_timeout(200)
 
 def main():
     port_mock = free_port(); port_nokey = free_port()
@@ -100,9 +124,35 @@ def main():
         except Exception as e:
             print('clipboard permission:', e)
         page = ctx.new_page()
-        mon1 = Mon('모바일-Mock', allow_503=False); mon1.attach(page)
+        mon1 = Mon('모바일-Mock', allow_503=False, allow_401=True); mon1.attach(page)
         page.goto(base_mock + '/index.html?test=1&nosw=1', wait_until='load')
-        page.wait_for_timeout(600)
+        page.wait_for_selector('#gate-form:not([hidden])', timeout=8000)
+        page.wait_for_timeout(300)
+
+        # ── 구매자 입장 게이트 ──
+        check('입장 게이트: 첫 방문 시 게이트 표시 + 이름/뒤4자리 입력 폼 + 앱 본문 가림(aria-hidden)',
+              page.locator('#gate').is_visible() and page.locator('#gate-last4').get_attribute('maxlength') == '4' and page.locator('#app-wrap').get_attribute('aria-hidden') == 'true' and page.evaluate("document.body.classList.contains('gate-open')"))
+        shot(page, '00-gate-mobile.png')
+        page.fill('#gate-name', E2E_NAME)
+        page.fill('#gate-last4', '0000')
+        page.click('#gate-submit')
+        page.wait_for_selector('#gate-error:not([hidden])', timeout=8000)
+        gate_err = page.locator('#gate-error').inner_text()
+        check('게이트: 명단에 없는 뒤 4자리 → 401 안내 문구 표시 + 게이트 유지', '구매자 명단에서 확인되지 않았어요' in gate_err and page.locator('#gate').is_visible(), gate_err)
+        page.fill('#gate-last4', '12')
+        page.click('#gate-submit')
+        page.wait_for_timeout(150)
+        check('게이트: 뒤 4자리가 4자리 숫자가 아니면 클라이언트에서 먼저 안내', '숫자 4자리' in page.locator('#gate-error').inner_text() and page.locator('#gate-last4').input_value() == '12')
+        n401 = len([1 for (st, u) in mon1.responses if st == 401 and '/api/verify' in u])
+        check('게이트: 미인증 상태 GET /api/verify → 401 응답', n401 >= 1, n401)
+        page.fill('#gate-last4', E2E_LAST4)
+        page.click('#gate-submit')
+        page.wait_for_selector('#gate', state='hidden', timeout=8000)
+        page.wait_for_timeout(250)
+        tok = page.evaluate("localStorage.getItem('sri:auth') || ''")
+        who = page.locator('#whoami').inner_text()
+        check('게이트 통과: 게이트 숨김 + 서명 토큰 저장(localStorage) + 하단 입장 표시(이름)', page.locator('#gate').is_hidden() and tok.count('.') == 1 and E2E_NAME in who and page.locator('#whoami').is_visible(), who)
+        check('게이트 통과: body.gate-open 해제 + 앱 본문 aria-hidden=false', not page.evaluate("document.body.classList.contains('gate-open')") and page.locator('#app-wrap').get_attribute('aria-hidden') == 'false')
 
         check('제목 · lang=ko · PWA manifest 연결', page.title().startswith('신라의 속삭임') and page.evaluate("document.documentElement.lang") == 'ko' and page.locator('link[rel="manifest"]').count() == 1)
         tabs = page.locator('.tabs .tab').all_inner_texts()
@@ -164,7 +214,7 @@ def main():
         check('주제 6칩: 연애·일·사업·재물·인간관계·학업/진로·마음·운세', topic_labels == ['연애', '일·사업', '재물', '인간관계', '학업/진로', '마음·운세'], topic_labels)
         page.click('#example-chips .chip >> nth=0')
         q_val = page.input_value('#question-input')
-        check('예시 칩 클릭 → 질문 입력 + 주제 자동 선택(일·사업)', q_val == '이직을 준비해도 괜찮을까요?' and page.locator('#topic-chips [data-id="work"]').get_attribute('aria-pressed') == 'true', q_val)
+        check('예시 칩 클릭 → 질문 입력 + 주제 자동 선택(일·사업)', q_val == E2E_Q and page.locator('#topic-chips [data-id="work"]').get_attribute('aria-pressed') == 'true', q_val)
         page.click('#topic-chips [data-id="love"]')
         check('연애 주제 선택 시 세부 상황 칩(썸·연인·짝사랑·재회) 표시', page.locator('#subtopic-wrap').is_visible() and page.locator('#subtopic-chips .chip').all_inner_texts() == ['썸', '연인', '짝사랑', '재회'])
         page.click('#topic-chips [data-id="work"]')
@@ -185,7 +235,7 @@ def main():
         page.wait_for_timeout(1250)
 
         ai_text = page.locator('.ai-result').inner_text()
-        check('자점 Mock 심화 리딩 UI: headline이 질문(이직을 준비)·카드(선도성모)에 직접 호응', '이직을 준비' in page.locator('.ai-result .ai-headline').inner_text() and '선도성모' in page.locator('.ai-result .ai-headline').inner_text(), page.locator('.ai-result .ai-headline').inner_text()[:90])
+        check('자점 Mock 심화 리딩 UI: headline이 질문(이직)·카드(선도성모)에 직접 호응', E2E_Q in page.locator('.ai-result .ai-headline').inner_text() and '선도성모' in page.locator('.ai-result .ai-headline').inner_text(), page.locator('.ai-result .ai-headline').inner_text()[:90])
         check('자점 응답 구조: deepReading + flowSteps 3단계 + selfQuestion + 키워드 2~4개', page.locator('.ai-result .ai-deep').count() == 1 and page.locator('.ai-result .ai-section .take.plain').count() == 3 and page.locator('.ai-result .take.question').count() == 1 and 2 <= page.locator('.ai-result .kw-chip').count() <= 4)
         step_titles = page.locator('.ai-result .ai-section .take.plain b').all_inner_texts()
         check('전개 3단계 제목: ① 흐름 읽기 · ② 실제 상황 대입 · ③ 조심할 포인트', step_titles == ['① 흐름 읽기', '② 실제 상황 대입', '③ 조심할 포인트'], step_titles)
@@ -208,7 +258,7 @@ def main():
         cons_text = page.locator('.ai-result').inner_text()
         check('상담 응답 구조: evidence + script + followUp + caution + 키워드', page.locator('.ai-result .script-box .script-text').count() == 1 and '왜 이 카드에서 이렇게 해석하나요' in cons_text and '이어서 여는 다음 질문' in cons_text and '과잉해석 주의' in cons_text and 2 <= page.locator('.ai-result .kw-chip').count() <= 4)
         script_text = page.locator('.ai-result .script-text').inner_text()
-        check('상담 멘트가 질문 대상(이직을 준비)을 직접 언급 · 금지어 0', '이직을 준비' in script_text and not BANNED_RE.search(cons_text), script_text[:80])
+        check('상담 멘트가 질문 대상(이직)을 직접 언급 · 금지어 0', E2E_Q in script_text and not BANNED_RE.search(cons_text), script_text[:80])
         page.click('.ai-result .script-copy')
         page.wait_for_timeout(400)
         try:
@@ -259,14 +309,14 @@ def main():
         log_count0 = page.locator('#log-list .log-item').count()
         check('기록 탭: 리딩 2건 저장(원카드 자점+상담 / 쓰리카드)', log_count0 == 2 and page.locator('#log-empty').is_hidden(), log_count0)
         first_q = page.locator('#log-list .log-item .log-q').first.inner_text()
-        check('기록 항목에 질문·카드·결과 요약 표시', '이직을 준비' in first_q and page.locator('#log-list .log-item .log-card img').count() >= 4 and '선도성모' in page.locator('#log-list .log-item').first.inner_text())
+        check('기록 항목에 질문·카드·결과 요약 표시', E2E_Q in first_q and page.locator('#log-list .log-item .log-card img').count() >= 4 and '선도성모' in page.locator('#log-list .log-item').first.inner_text())
         shot(page, '08-log-mobile.png')
 
         # 다시 보기
         page.click('#log-list .log-item >> nth=1 >> [data-act="open-rec"]')
         page.wait_for_selector('#view-read:not([hidden]) #step-result:not([hidden])')
         page.wait_for_selector('.ai-result', timeout=5000)
-        check('기록 "다시 보기" → 리딩 결과 뷰 복원', page.locator('.tab[data-tab="read"]').get_attribute('aria-selected') == 'true' and '이직을 준비' in page.locator('#q-echo').inner_text() and page.locator('.ai-result .ai-headline').count() == 1)
+        check('기록 "다시 보기" → 리딩 결과 뷰 복원', page.locator('.tab[data-tab="read"]').get_attribute('aria-selected') == 'true' and E2E_Q in page.locator('#q-echo').inner_text() and page.locator('.ai-result .ai-headline').count() == 1)
 
         # 기록 복사
         page.click('.tab[data-tab="log"]')
@@ -354,12 +404,13 @@ def main():
         # ════════════════ 모바일 — 키 미연결 서버 (미리보기 모드) ════════════════
         ctx2 = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         page2 = ctx2.new_page()
-        mon2 = Mon('모바일-키미연결', allow_503=True); mon2.attach(page2)
+        mon2 = Mon('모바일-키미연결', allow_503=True, allow_401=True); mon2.attach(page2)
         page2.goto(base_nokey + '/index.html?test=1&nosw=1', wait_until='load')
-        page2.wait_for_timeout(500)
+        login(page2)
+        page2.wait_for_timeout(300)
         page2.click('.tab[data-tab="read"]')
         page2.click('#topic-chips [data-id="work"]')
-        page2.fill('#question-input', '이직을 준비해도 괜찮을까요?')
+        page2.fill('#question-input', E2E_Q)
         page2.click('#btn-to-pick')
         page2.wait_for_selector('#step-pick:not([hidden])')
         page2.evaluate("window.__sillaTest.pickCardNum(35, 'upright')")
@@ -371,7 +422,7 @@ def main():
         check('미리보기: 공식 카드 원형(선도성모·생명의 근원·정방향 의미·치트키) 표시', '선도성모' in prev_text and '생명의 근원' in prev_text and page2.locator('.ai-preview .preview-card').count() == 1 and page2.locator('.ai-preview .preview-card .pc-mode').count() == 1)
         sample_text = page2.locator('.ai-preview .preview-sample').inner_text()
         check('미리보기: 실제 연결 시 출력될 예시 구조(샘플) — headline·deepReading·flowSteps·relevantKeywords·selfQuestion', '실제 AI 연결 시 출력될 예시 구조 (샘플)' in sample_text and all(x in sample_text for x in ['headline', 'deepReading', 'flowSteps', 'relevantKeywords', 'selfQuestion']))
-        check('미리보기 샘플은 질문에 대한 가짜 리딩을 지어내지 않음', '이직을 준비' not in sample_text and page2.locator('.ai-preview .ai-headline').count() == 0)
+        check('미리보기 샘플은 질문에 대한 가짜 리딩을 지어내지 않음', E2E_Q not in sample_text and page2.locator('.ai-preview .ai-headline').count() == 0)
         check('미리보기 전체에 금지어(임신·성적 반응 등) 0건 (자점 라인 포함)', not BANNED_RE.search(prev_text))
         check('미리보기 DEPLOY 안내 표시', 'DEPLOY.md' in prev_text and 'GEMINI_API_KEY' in prev_text)
         shot(page2, '09-reading-preview-nokey-mobile.png')
@@ -389,9 +440,10 @@ def main():
         # ════════════════ 데스크톱 1280×800 ════════════════
         ctx3 = browser.new_context(viewport={'width': 1280, 'height': 800}, device_scale_factor=1)
         page3 = ctx3.new_page()
-        mon3 = Mon('데스크톱-1280', allow_503=False); mon3.attach(page3)
+        mon3 = Mon('데스크톱-1280', allow_503=False, allow_401=True); mon3.attach(page3)
         page3.goto(base_mock + '/index.html?test=1&nosw=1', wait_until='load')
-        page3.wait_for_timeout(500)
+        login(page3)
+        page3.wait_for_timeout(300)
         check('데스크톱: data-wide 중앙 레이아웃 적용', page3.evaluate("document.documentElement.hasAttribute('data-wide')") and page3.evaluate("getComputedStyle(document.querySelector('.wrap')).maxWidth") == '860px')
         shot(page3, '14-desktop-today.png')
         page3.click('.tab[data-tab="read"]')
@@ -410,10 +462,44 @@ def main():
         mon3.report()
         ctx3.close()
 
+        # ════════════════ 구매자 인증 게이트 상세 — 로그아웃 · 401 재입장 ════════════════
+        ctx5 = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        page5 = ctx5.new_page()
+        mon5 = Mon('인증-상세', allow_401=True); mon5.attach(page5)
+        page5.goto(base_mock + '/index.html?test=1&nosw=1', wait_until='load')
+        r401 = ctx5.request.get(base_mock + '/api/verify')
+        check('인증 API: 쿠키·토큰 없이 GET /api/verify → 401 unauthorized', r401.status == 401 and r401.json().get('error') == 'unauthorized', r401.status)
+        login(page5)
+        check('로그인 후 하단 "나가기" 버튼 표시', page5.locator('#btn-logout').is_visible() and E2E_NAME in page5.locator('#whoami').inner_text())
+        page5.click('#btn-logout')
+        page5.wait_for_selector('#gate-form:not([hidden])', timeout=8000)
+        check('나가기 → 게이트 다시 표시 + 저장 토큰 삭제', page5.locator('#gate').is_visible() and (page5.evaluate("localStorage.getItem('sri:auth') || ''") == '') and page5.locator('#whoami').is_hidden())
+        # 재입장 후 토큰·쿠키를 모두 지워 401을 만들고 리딩을 요청 → 게이트가 뜨고, 다시 입장하면 같은 요청이 이어진다
+        login(page5)
+        ctx5.clear_cookies()
+        page5.evaluate("window.__sillaTest.auth.token = ''; localStorage.removeItem('sri:auth')")
+        page5.click('.tab[data-tab="read"]')
+        page5.click('#example-chips .chip >> nth=0')
+        page5.click('#btn-to-pick')
+        page5.wait_for_selector('#step-pick:not([hidden])')
+        page5.evaluate("window.__sillaTest.pickCardNum(35, 'upright')")
+        page5.click('#btn-reveal')
+        page5.wait_for_selector('#gate-form:not([hidden])', timeout=8000)
+        re_err = page5.locator('#gate-error').inner_text()
+        check('만료·무효 토큰으로 /api/reading 401 → 게이트 재표시 + 재입장 안내', page5.locator('#gate').is_visible() and '다시 입장해 주세요' in re_err, re_err)
+        page5.fill('#gate-name', E2E_NAME)
+        page5.fill('#gate-last4', E2E_LAST4)
+        page5.click('#gate-submit')
+        page5.wait_for_selector('#gate', state='hidden', timeout=8000)
+        page5.wait_for_selector('.ai-result', timeout=15000)
+        check('재입장 성공 → 대기 중이던 리딩 요청이 자동으로 이어져 결과 표시', page5.locator('.ai-result .ai-headline').count() == 1 and '선도성모' in page5.locator('.ai-result').inner_text())
+        mon5.report()
+        ctx5.close()
+
         # ════════════════ PWA manifest / SW 등록 ════════════════
         ctx4 = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         page4 = ctx4.new_page()
-        mon4 = Mon('PWA', allow_503=False); mon4.attach(page4)
+        mon4 = Mon('PWA', allow_503=False, allow_401=True); mon4.attach(page4)
         resp = ctx4.request.get(base_mock + '/manifest.webmanifest')
         man = resp.json()
         icon_statuses = [ctx4.request.get(base_mock + ic['src']).status for ic in man['icons']]
@@ -421,6 +507,7 @@ def main():
         og_status = ctx4.request.get(base_mock + '/icons/og-cover.png').status
         check('OG 커버 이미지 200', og_status == 200)
         page4.goto(base_mock + '/', wait_until='load')
+        login(page4)
         sw_ok = page4.evaluate("() => ('serviceWorker' in navigator) ? Promise.race([navigator.serviceWorker.ready.then(r => !!(r && r.active)), new Promise(res => setTimeout(() => res(false), 6000))]) : Promise.resolve(false)")
         check('서비스 워커 등록·활성화 (PWA 설치 요건)', bool(sw_ok))
         mon4.report()
@@ -431,7 +518,7 @@ def main():
     srv_mock.terminate(); srv_nokey.terminate()
 
     # 핵심 캡처 복사
-    core = ['01-today-initial-mobile.png', '02-today-ohaeng-mobile.png', '03-today-card-flipped-mobile.png',
+    core = ['00-gate-mobile.png', '01-today-initial-mobile.png', '02-today-ohaeng-mobile.png', '03-today-card-flipped-mobile.png',
             '04-tabbar-opaque-scroll-mobile.png', '05b-reading-self-mock-mobile.png', '06-reading-consult-mock-mobile.png',
             '07-reading-three-mock-mobile.png', '09-reading-preview-nokey-mobile.png', '11-deck-joker-sheet-back-mobile.png',
             '12b-deck-joker-backs-mobile.png', '13-desktop-reading.png', '14-desktop-today.png']
