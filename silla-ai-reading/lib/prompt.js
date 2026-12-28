@@ -9,23 +9,22 @@
 const { getCard } = require('./cards-data.js');
 
 const TOPICS = {
-  love:   { label: '연애',       guide: '두 사람의 감정선·상대의 속마음·관계의 진전/회복·연락/고백' },
-  work:   { label: '일·사업',    guide: '업무·사업·계약·창업·이직·조직·평판·플랫폼 운영/제재' },
-  money:  { label: '재물',       guide: '수입·정산·투자·지출·자금 흐름·거래' },
-  people: { label: '인간관계',   guide: '가족·친구·동료·상사·거래처와의 관계' },
-  study:  { label: '학업/진로',  guide: '시험·공부·자격·진로·커리어 방향' },
-  mind:   { label: '마음·운세',  guide: '마음가짐·컨디션·오늘/한 달의 전반적 흐름' }
+  '연애': { label: '연애', guide: '두 사람의 감정선·상대의 속마음·관계의 진전/회복·연락/고백 (하위: 연애·썸·짝사랑·재회)' },
+  '직업 / 적성': { label: '직업 / 적성', guide: '직장·이직·적성·업무 수행·조직 안에서의 자리 (사업·창업·계약 이야기로 바꾸지 않는다)' },
+  '사업 / 계약': { label: '사업 / 계약', guide: '사업·창업·계약·거래 조건·동업 (직장·이직 이야기로 바꾸지 않는다)' },
+  '금전 / 거래': { label: '금전 / 거래', guide: '수입·정산·투자·지출·자금 흐름·거래' },
+  '학업 / 합격': { label: '학업 / 합격', guide: '시험·공부·자격·합격' },
+  '가족 / 대인': { label: '가족 / 대인', guide: '가족·친구·동료 등 사람과의 관계' },
+  '건강운': { label: '건강운', guide: '컨디션·몸 상태의 흐름 (단정적 의료 조언 금지)' },
+  '이사 / 주거 / 여행': { label: '이사 / 주거 / 여행', guide: '이사·주거·이동·여행' },
+  '소송 / 법률': { label: '소송 / 법률', guide: '분쟁·소송·법적 절차 (단정적 법률 조언 금지)' },
+  '시기 / 타이밍': { label: '시기 / 타이밍', guide: '언제 움직일지, 때와 속도의 흐름' },
+  '상황 / 이미지': { label: '상황 / 이미지', guide: '지금 처한 상황과 겉으로 비치는 모습' },
+  '특징 / 성격': { label: '특징 / 성격', guide: '성향·기질·성격의 특징' }
 };
 
-const SUBTOPICS = ['썸', '연인', '짝사랑', '재회'];
+const SUBTOPICS = ['연애', '썸', '짝사랑', '재회'];
 
-const DOMAIN_KEYS = {
-  work:   ['사업 / 계약', '직업 / 적성', '특징 / 성격'],
-  money:  ['금전 / 거래', '사업 / 계약', '시기 / 타이밍'],
-  people: ['가족 / 대인', '특징 / 성격', '상황 / 이미지'],
-  study:  ['학업 / 합격', '직업 / 적성', '시기 / 타이밍'],
-  mind:   ['상황 / 이미지', '시기 / 타이밍', '특징 / 성격']
-};
 
 const POSITIONS_ONE = ['오늘의 카드'];
 const POSITIONS_THREE = ['과거', '현재', '미래'];
@@ -128,8 +127,9 @@ function normalizeRequest(body) {
   let question = typeof body.question === 'string' ? body.question.replace(/\r\n/g, '\n').trim() : '';
   if (question.length > 500) question = question.slice(0, 500);
 
-  const topic = Object.prototype.hasOwnProperty.call(TOPICS, body.topic) ? body.topic : 'mind';
-  const subTopic = (topic === 'love' && SUBTOPICS.includes(body.subTopic)) ? body.subTopic : '';
+  const LEGACY = { love: '연애', work: '직업 / 적성', money: '금전 / 거래', people: '가족 / 대인', study: '학업 / 합격', mind: '상황 / 이미지' };
+  const topic = Object.prototype.hasOwnProperty.call(TOPICS, body.topic) ? body.topic : (LEGACY[body.topic] || '상황 / 이미지');
+  const subTopic = (topic === '연애' && SUBTOPICS.includes(body.subTopic)) ? body.subTopic : '';
   const mode = body.mode === 'consult' ? 'consult' : (body.mode === 'self' || body.mode == null ? 'self' : null);
   if (!mode) throw new ValidationError('mode 는 self 또는 consult 여야 합니다.', 'bad_request');
 
@@ -185,32 +185,22 @@ function getKV(list, key) {
 }
 
 function domainLines(card, topic, subTopic, allow) {
-  const out = [];
-  const seen = new Set();
-  const push = (label, val) => {
-    if (!val) return;
-    if (seen.has(label)) return;
-    seen.add(label);
-    out.push(`     - ${label}: ${scrubMaybe(val, allow)}`);
-  };
-  if (topic === 'love') {
-    const keys = [];
-    if (subTopic) keys.push(subTopic);
-    if (!keys.includes('연애')) keys.push('연애');
-    for (const k of keys) push(`연애 · ${k}`, getKV(card.love, k));
-    push('가족 / 대인', getKV(card.domains, '가족 / 대인'));
-  } else {
-    for (const k of (DOMAIN_KEYS[topic] || [])) push(k, getKV(card.domains, k));
+  if (topic === '연애') {
+    const key = subTopic || '연애';
+    const val = getKV(card.love, key);
+    return val ? [`  · ★선택 영역 원문 (최우선 근거) — 연애 · ${key}: ${scrubMaybe(val, allow)}`] : [];
   }
-  return out;
+  const val = getKV(card.domains, topic);
+  return val ? [`  · ★선택 영역 원문 (최우선 근거) — ${topic}: ${scrubMaybe(val, allow)}`] : [];
 }
 
-function formatCardBlock(c, allow) {
+function formatCardBlock(c, allow, topic, subTopic) {
   const card = c.card;
   const oriKo = c.orientation === 'reversed' ? '역방향' : '정방향';
   const lines = [];
   lines.push(`■ [${c.position}] No.${card.n} ${card.name} (${card.en}) · ${oriKo}`);
   lines.push(`  · 공식 핵심: ${cleanCore(card.core, allow)}`);
+  for (const dl of domainLines(card, topic, subTopic, allow)) lines.push(dl);
   const kws = (card.keywords || [])
     .filter((k) => allow || !LITERAL_RE.test(k))
     .map((k) => (allow ? k : scrubLiteral(k)))
@@ -334,7 +324,8 @@ function buildUserPrompt(req, schema) {
   lines.push('[질문]');
   lines.push(qDisplay);
   lines.push('');
-  lines.push(`[주제] ${topicLabel} — ${TOPICS[topic].guide}`);
+  lines.push(`[선택 영역] ${topicLabel} — ${TOPICS[topic].guide}`);
+  lines.push('[영역 규칙] 각 카드의 ★선택 영역 원문이 최우선 근거다. 선택하지 않은 다른 영역의 해석을 섞지 마라. 특히 「직업 / 적성」(직장·이직)과 「사업 / 계약」(사업·창업·계약)은 절대 섞지 마라.');
   if (subTopic) lines.push(`[세부 상황] ${subTopic}`);
   lines.push(`[모드] ${modeLine}`);
   lines.push(`[스프레드] ${posLine}`);
@@ -351,7 +342,7 @@ function buildUserPrompt(req, schema) {
 
   const allFallback = cards.map((c) => c.card);
   for (const c of cards) {
-    const { lines: block } = formatCardBlock(c, allow);
+    const { lines: block } = formatCardBlock(c, allow, topic, subTopic);
     for (const l of block) lines.push(l);
   }
 
