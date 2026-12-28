@@ -331,8 +331,13 @@ async function handleRequest(body, req) {
     rawObj = buildMockRaw(ctx, prompt);
   } else {
     let out;
-    if (provider.name === 'gemini') { out = await callGemini(prompt, provider); modelUsed = provider.model; }
-    else out = await callOpenAI(prompt, provider);
+    const BANNED = /(편법|잔머리|초심|본질|정화|근본|뿌리|임시방편|양질의 콘텐츠|시스템 정비|구조 정비)/;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const p2 = attempt === 0 ? prompt : { ...prompt, user: prompt.user + '\n\n[재작성 지시] 직전 응답에 금지 단어(편법·잔머리·초심·본질·정화·근본·뿌리·임시방편 등 훈계 표현)가 들어갔다. 그 단어를 하나도 쓰지 말고, 질문 속 현실 상황의 말로만 다시 써라.' };
+      if (provider.name === 'gemini') { out = await callGemini(p2, provider); modelUsed = provider.model; }
+      else out = await callOpenAI(p2, provider);
+      if (!BANNED.test(out.text || '')) break;
+    }
     if (out.finishReason === 'MAX_TOKENS') {
       throw new ProviderError('AI 응답이 길이 제한에 걸렸어요. 다시 시도해 주세요.', 502, 'ai_truncated');
     }
