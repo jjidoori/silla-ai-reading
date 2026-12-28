@@ -810,6 +810,10 @@
   function fanCount() { return state.spread === 'three' ? 9 : 7; }
   function dealFan() {
     var nums = shuffle(CARDS.map(function (c) { return c.n; })).slice(0, fanCount());
+    if (!nums.some(function (n) { return n >= 53; })) {
+      var jokers = shuffle([53, 54, 55, 56, 57]);
+      nums[Math.floor(Math.random() * nums.length)] = jokers[0];
+    }
     state.fanCards = nums.map(function (n) { return { num: n, orientation: Math.random() < 0.22 ? 'reversed' : 'upright' }; });
     state.picks = [];
   }
@@ -848,7 +852,7 @@
         var dx = off * (n === 9 ? 31 : 36);
         var dy = Math.abs(off) * Math.abs(off) * 1.15;
         var z = k + 1;
-        fh += '<button type="button" class="fan-back' + (gone ? ' gone' : '') + '" data-act="pick" data-idx="' + k + '" aria-label="카드 ' + (k + 1) + ' 고르기" style="--dx:' + dx.toFixed(1) + 'px;--dy:' + dy.toFixed(1) + 'px;--rot:' + rot.toFixed(1) + 'deg;--z:' + z + '"' + (gone ? ' tabindex="-1" aria-hidden="true"' : '') + '><span class="face"></span></button>';
+        fh += '<button type="button" class="fan-back' + (gone ? ' gone' : '') + '" data-act="pick" data-idx="' + k + '" aria-label="카드 ' + (k + 1) + ' 고르기" style="--dx:' + dx.toFixed(1) + 'px;--dy:' + dy.toFixed(1) + 'px;--rot:' + rot.toFixed(1) + 'deg;--z:' + z + '"' + (gone ? ' tabindex="-1" aria-hidden="true"' : '') + '><span class="face" style="background-image:url(\'' + backSrc(state.fanCards[k].num) + '\')"></span></button>';
       }
       fan.innerHTML = fh;
     }
