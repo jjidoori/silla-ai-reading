@@ -1,6 +1,8 @@
 'use strict';
 /* ════════════════════════════════════════════════════════════════════
    POST /api/reading — Vercel Serverless Function
+   · 구매자 인증 필수: 유효한 서명 토큰(쿠키 sri_auth 또는 Authorization: Bearer)이 없으면 401 unauthorized
+     (lib/auth.js · AUTH_DISABLED=true 인 로컬/검증 환경에서만 통과)
    요청: { question, topic, subTopic, mode, spread, cards:[{num,orientation?}], todayEnergy? }
    · GEMINI_API_KEY → Google Gemini (기본 gemini-2.5-flash, JSON schema 강제)
    · OPENAI_API_KEY → OpenAI (기본 gpt-4o-mini, json_object)
@@ -16,6 +18,7 @@ const {
   normalizeAIResult,
   scrubLiteral
 } = require('../lib/prompt.js');
+const { authenticate } = require('../lib/auth.js');
 
 const MAX_BODY_BYTES = 64 * 1024;
 const LIMIT_MAP = new Map();
@@ -340,7 +343,7 @@ module.exports = async function handler(req, res) {
   const cors = corsCheck(req);
   const commonHeaders = { Vary: 'Origin' };
   if (cors.header) commonHeaders['Access-Control-Allow-Origin'] = cors.header;
-  if (cors.header) commonHeaders['Access-Control-Allow-Headers'] = 'Content-Type';
+  if (cors.header) commonHeaders['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
 
   const method = String(req.method || 'GET').toUpperCase();
   if (method === 'OPTIONS') {
@@ -356,6 +359,19 @@ module.exports = async function handler(req, res) {
   }
   if (method !== 'POST') {
     sendJson(res, 405, { ok: false, code: 'method_not_allowed', message: 'POST 요청만 지원합니다.' }, { ...commonHeaders, Allow: 'POST, OPTIONS' });
+    return;
+  }
+
+  // 구매자 인증 게이트 — 유효한 서명 토큰(쿠키 또는 Authorization: Bearer)이 없으면 차단
+  // (AUTH_DISABLED=true 인 로컬/검증 환경에서만 통과)
+  const auth = authenticate(req, process.env);
+  if (!auth.ok) {
+    sendJson(res, 401, {
+      ok: false,
+      code: 'unauthorized',
+      error: 'unauthorized',
+      message: '구매자 인증이 필요해요. 이름과 전화번호 뒤 4자리를 입력해 입장해 주세요.'
+    }, { ...commonHeaders, 'WWW-Authenticate': 'Bearer realm="silla-ai-reading"' });
     return;
   }
 
