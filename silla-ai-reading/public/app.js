@@ -18,25 +18,31 @@
   var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
   var TOPICS = [
-    { id: 'love', label: '연애' },
-    { id: 'work', label: '일·사업' },
-    { id: 'money', label: '재물' },
-    { id: 'people', label: '인간관계' },
-    { id: 'study', label: '학업/진로' },
-    { id: 'mind', label: '마음·운세' }
+    { id: '연애', label: '연애' },
+    { id: '직업 / 적성', label: '직업 / 적성' },
+    { id: '사업 / 계약', label: '사업 / 계약' },
+    { id: '금전 / 거래', label: '금전 / 거래' },
+    { id: '학업 / 합격', label: '학업 / 합격' },
+    { id: '가족 / 대인', label: '가족 / 대인' },
+    { id: '건강운', label: '건강운' },
+    { id: '이사 / 주거 / 여행', label: '이사 / 주거 / 여행' },
+    { id: '소송 / 법률', label: '소송 / 법률' },
+    { id: '시기 / 타이밍', label: '시기 / 타이밍' },
+    { id: '상황 / 이미지', label: '상황 / 이미지' },
+    { id: '특징 / 성격', label: '특징 / 성격' }
   ];
   var SUBTOPICS = [
+    { id: '연애', label: '연애' },
     { id: '썸', label: '썸' },
-    { id: '연인', label: '연인' },
     { id: '짝사랑', label: '짝사랑' },
     { id: '재회', label: '재회' }
   ];
   var EXAMPLES = [
-    { topic: 'work', q: '이직을 준비해도 괜찮을까요?' },
-    { topic: 'money', q: '이번 달 수입 흐름이 괜찮을까요?' },
-    { topic: 'love', q: '그 사람과 다시 이어질 수 있을까요?' },
-    { topic: 'work', q: '새 아이디어를 지금 밀어도 될까요?' },
-    { topic: 'mind', q: '이번 주에 조심해야 할 흐름이 있을까요?' }
+    { topic: '직업 / 적성', q: '이직을 준비해도 괜찮을까요?' },
+    { topic: '금전 / 거래', q: '이번 달 수입 흐름이 괜찮을까요?' },
+    { topic: '연애', q: '그 사람과 다시 이어질 수 있을까요?' },
+    { topic: '사업 / 계약', q: '새 아이디어를 지금 밀어도 될까요?' },
+    { topic: '상황 / 이미지', q: '이번 주에 조심해야 할 흐름이 있을까요?' }
   ];
   var POS1 = ['오늘의 카드'];
   var POS3 = ['과거', '현재', '미래'];
@@ -90,7 +96,7 @@
     var d = new Date(ts);
     return (d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
-  function topicLabel(id) { for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].id === id) return TOPICS[i].label; return '마음·운세'; }
+  function topicLabel(id) { for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].id === id) return TOPICS[i].label; return '상황 / 이미지'; }
   function topicValid(id) { for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].id === id) return true; return false; }
   function spreadLabel(sp) { return sp === 'three' ? '쓰리카드' : '원카드'; }
 
@@ -231,7 +237,7 @@
   var state = {
     tab: 'today',
     step: 'ask',
-    topic: topicValid(lsGet('sri:topic')) ? lsGet('sri:topic') : 'love',
+    topic: topicValid(lsGet('sri:topic')) ? lsGet('sri:topic') : '연애',
     subtopic: lsGet('sri:subtopic') || '',
     mode: lsGet('sri:mode') === 'consult' ? 'consult' : 'self',
     question: lsGet('sri:question') || '',
@@ -255,7 +261,7 @@
     ticker: null,
     tickIdx: 0
   };
-  if (state.topic !== 'love') state.subtopic = '';
+  if (state.topic !== '연애') state.subtopic = '';
 
   /* ───── 구매자 입장 게이트 (이름 + 전화번호 뒤 4자리) ───── */
   var AUTH_KEY = 'sri:auth';
@@ -691,7 +697,7 @@
   }
   function syncSubtopicRow() {
     var wrap = document.getElementById('subtopic-wrap');
-    if (wrap) wrap.hidden = state.topic !== 'love';
+    if (wrap) wrap.hidden = state.topic !== '연애';
   }
   function renderModeChips() {
     var box = document.getElementById('mode-chips');
@@ -728,7 +734,7 @@
   function setTopic(id) {
     if (!topicValid(id)) return;
     state.topic = id;
-    if (id !== 'love') state.subtopic = '';
+    if (id !== '연애') state.subtopic = '';
     lsSet('sri:topic', state.topic);
     lsSet('sri:subtopic', state.subtopic);
     renderTopicChips();
@@ -744,7 +750,7 @@
     state.question = q || '';
     if (topic && topicValid(topic)) {
       state.topic = topic;
-      if (topic !== 'love') state.subtopic = '';
+      if (topic !== '연애') state.subtopic = '';
     }
     lsSet('sri:question', state.question);
     lsSet('sri:topic', state.topic);
@@ -885,7 +891,7 @@
       ts: ts,
       question: String(state.question || '').trim().slice(0, 500),
       topic: state.topic,
-      subtopic: state.topic === 'love' ? (state.subtopic || '') : '',
+      subtopic: state.topic === '연애' ? (state.subtopic || '') : '',
       mode: state.mode === 'consult' ? 'consult' : 'self',
       spread: state.spread === 'three' ? 'three' : 'one',
       cards: state.picks.map(function (p, i) {
@@ -966,7 +972,7 @@
     renderAIBox();
     var payload = {
       question: rec.question || '',
-      topic: rec.topic || 'mind',
+      topic: topicValid(rec.topic) ? rec.topic : '상황 / 이미지',
       subTopic: rec.subtopic || '',
       mode: mode === 'consult' ? 'consult' : 'self',
       spread: rec.spread === 'three' ? 'three' : 'one',
@@ -1412,7 +1418,7 @@
     var rec = {
       id: r.id.slice(0, 80), ts: ts,
       question: typeof r.question === 'string' ? r.question.slice(0, 500) : '',
-      topic: topicValid(r.topic) ? r.topic : 'mind',
+      topic: topicValid(r.topic) ? r.topic : '상황 / 이미지',
       subtopic: typeof r.subtopic === 'string' ? r.subtopic.slice(0, 20) : '',
       mode: r.mode === 'consult' ? 'consult' : 'self',
       spread: spread, cards: cards, entries: entries
