@@ -4,7 +4,7 @@
    · 구매자 인증 필수: 유효한 서명 토큰(쿠키 sri_auth 또는 Authorization: Bearer)이 없으면 401 unauthorized
      (lib/auth.js · AUTH_DISABLED=true 인 로컬/검증 환경에서만 통과)
    요청: { question, topic, subTopic, mode, spread, cards:[{num,orientation?}], todayEnergy? }
-   · GEMINI_API_KEY → Google Gemini (기본 gemini-2.5-flash, JSON schema 강제)
+   · GEMINI_API_KEY → Google Gemini (기본 gemini-flash-latest, 404 시 사용 가능 모델 조회 후 자동 교체, JSON schema 강제)
    · OPENAI_API_KEY → OpenAI (기본 gpt-4o-mini, json_object)
    · 둘 다 없으면 503 { ok:false, code:"no_api_key" } (가짜 문장 생성 안 함)
    · MOCK_AI=1 (로컬 테스트 전용) → 구조 검증용 mock 응답
@@ -124,12 +124,32 @@ function pickProvider(env) {
   const e = env || process.env;
   if (e.MOCK_AI === '1') return { name: 'mock', model: 'mock-preview' };
   if (e.GEMINI_API_KEY) {
-    return { name: 'gemini', key: e.GEMINI_API_KEY, model: e.GEMINI_MODEL || 'gemini-2.5-flash' };
+    return { name: 'gemini', key: e.GEMINI_API_KEY, model: e.GEMINI_MODEL || 'gemini-flash-latest' };
   }
   if (e.OPENAI_API_KEY) {
     return { name: 'openai', key: e.OPENAI_API_KEY, model: e.OPENAI_MODEL || 'gpt-4o-mini' };
   }
   return null;
+}
+
+async function pickAvailableFlashModel(provider, f) {
+  try {
+    const r = await f('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {
+      headers: { 'x-goog-api-key': provider.key }
+    });
+    if (!r.ok) return null;
+    const data = JSON.parse(await r.text());
+    const names = (data.models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter((n) => /flash/.test(n) && !/(image|audio|tts|live|embedding)/.test(n));
+    const score = (n) => {
+      const v = n.match(/gemini-(\d+)\.(\d+)/);
+      return (v ? Number(v[1]) * 100 + Number(v[2]) : 0) - (/lite/.test(n) ? 50 : 0) - (/preview|exp/.test(n) ? 10 : 0);
+    };
+    names.sort((a, b) => score(b) - score(a));
+    return names[0] || null;
+  } catch (e) { return null; }
 }
 
 async function callGemini(prompt, provider, fetchImpl) {
@@ -161,6 +181,14 @@ async function callGemini(prompt, provider, fetchImpl) {
     let detail = '';
     try { detail = (JSON.parse(text).error || {}).status || ''; } catch (e) { /* ignore */ }
     if (res.status === 429) throw new ProviderError('AI 사용량이 잠시 한도에 걸렸어요. 1분 뒤 다시 시도해 주세요.', 429, 'ai_busy');
+    if (res.status === 404 && !provider._retried) {
+      const picked = await pickAvailableFlashModel(provider, f);
+      if (picked && picked !== provider.model) {
+        provider.model = picked;
+        provider._retried = true;
+        return callGemini(prompt, provider, fetchImpl);
+      }
+    }
     throw new ProviderError(`AI 응답에 실패했습니다 (${res.status}${detail ? ' ' + detail : ''}).`, 502, 'ai_provider_error');
   }
   let data;
@@ -300,7 +328,7 @@ async function handleRequest(body, req) {
     rawObj = buildMockRaw(ctx, prompt);
   } else {
     let out;
-    if (provider.name === 'gemini') out = await callGemini(prompt, provider);
+    if (provider.name === 'gemini') { out = await callGemini(prompt, provider); modelUsed = provider.model; }
     else out = await callOpenAI(prompt, provider);
     if (out.finishReason === 'MAX_TOKENS') {
       throw new ProviderError('AI 응답이 길이 제한에 걸렸어요. 다시 시도해 주세요.', 502, 'ai_truncated');
