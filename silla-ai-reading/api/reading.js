@@ -147,8 +147,10 @@ async function pickAvailableFlashModel(provider, f) {
       const v = n.match(/gemini-(\d+)\.(\d+)/);
       return (v ? Number(v[1]) * 100 + Number(v[2]) : 0) - (/lite/.test(n) ? 50 : 0) - (/preview|exp/.test(n) ? 10 : 0);
     };
-    names.sort((a, b) => score(b) - score(a));
-    return names[0] || null;
+    const tried = provider._tried || [];
+    const rest = names.filter((n) => !tried.includes(n));
+    rest.sort((a, b) => score(b) - score(a));
+    return rest[0] || null;
   } catch (e) { return null; }
 }
 
@@ -181,11 +183,11 @@ async function callGemini(prompt, provider, fetchImpl) {
     let detail = '';
     try { detail = (JSON.parse(text).error || {}).status || ''; } catch (e) { /* ignore */ }
     if (res.status === 429) throw new ProviderError('AI 사용량이 잠시 한도에 걸렸어요. 1분 뒤 다시 시도해 주세요.', 429, 'ai_busy');
-    if (res.status === 404 && !provider._retried) {
+    if ((res.status === 404 || res.status === 503) && (provider._tried || []).length < 3) {
+      provider._tried = (provider._tried || []).concat(provider.model);
       const picked = await pickAvailableFlashModel(provider, f);
-      if (picked && picked !== provider.model) {
+      if (picked && !provider._tried.includes(picked)) {
         provider.model = picked;
-        provider._retried = true;
         return callGemini(prompt, provider, fetchImpl);
       }
     }
