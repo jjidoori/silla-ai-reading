@@ -164,7 +164,7 @@ def main():
         check('주제 6칩: 연애·일·사업·재물·인간관계·학업/진로·마음·운세', topic_labels == ['연애', '일·사업', '재물', '인간관계', '학업/진로', '마음·운세'], topic_labels)
         page.click('#example-chips .chip >> nth=0')
         q_val = page.input_value('#question-input')
-        check('예시 칩 클릭 → 질문 입력 + 주제 자동 선택(일·사업)', q_val == '오늘 네이버 패널티가 사라질까요?' and page.locator('#topic-chips [data-id="work"]').get_attribute('aria-pressed') == 'true', q_val)
+        check('예시 칩 클릭 → 질문 입력 + 주제 자동 선택(일·사업)', q_val == '이직을 준비해도 괜찮을까요?' and page.locator('#topic-chips [data-id="work"]').get_attribute('aria-pressed') == 'true', q_val)
         page.click('#topic-chips [data-id="love"]')
         check('연애 주제 선택 시 세부 상황 칩(썸·연인·짝사랑·재회) 표시', page.locator('#subtopic-wrap').is_visible() and page.locator('#subtopic-chips .chip').all_inner_texts() == ['썸', '연인', '짝사랑', '재회'])
         page.click('#topic-chips [data-id="work"]')
@@ -185,7 +185,7 @@ def main():
         page.wait_for_timeout(1250)
 
         ai_text = page.locator('.ai-result').inner_text()
-        check('자점 Mock 심화 리딩 UI: headline이 질문(네이버 패널티)·카드(선도성모)에 직접 호응', '네이버 패널티' in page.locator('.ai-result .ai-headline').inner_text() and '선도성모' in page.locator('.ai-result .ai-headline').inner_text(), page.locator('.ai-result .ai-headline').inner_text()[:90])
+        check('자점 Mock 심화 리딩 UI: headline이 질문(이직을 준비)·카드(선도성모)에 직접 호응', '이직을 준비' in page.locator('.ai-result .ai-headline').inner_text() and '선도성모' in page.locator('.ai-result .ai-headline').inner_text(), page.locator('.ai-result .ai-headline').inner_text()[:90])
         check('자점 응답 구조: deepReading + flowSteps 3단계 + selfQuestion + 키워드 2~4개', page.locator('.ai-result .ai-deep').count() == 1 and page.locator('.ai-result .ai-section .take.plain').count() == 3 and page.locator('.ai-result .take.question').count() == 1 and 2 <= page.locator('.ai-result .kw-chip').count() <= 4)
         step_titles = page.locator('.ai-result .ai-section .take.plain b').all_inner_texts()
         check('전개 3단계 제목: ① 흐름 읽기 · ② 실제 상황 대입 · ③ 조심할 포인트', step_titles == ['① 흐름 읽기', '② 실제 상황 대입', '③ 조심할 포인트'], step_titles)
@@ -208,7 +208,7 @@ def main():
         cons_text = page.locator('.ai-result').inner_text()
         check('상담 응답 구조: evidence + script + followUp + caution + 키워드', page.locator('.ai-result .script-box .script-text').count() == 1 and '왜 이 카드에서 이렇게 해석하나요' in cons_text and '이어서 여는 다음 질문' in cons_text and '과잉해석 주의' in cons_text and 2 <= page.locator('.ai-result .kw-chip').count() <= 4)
         script_text = page.locator('.ai-result .script-text').inner_text()
-        check('상담 멘트가 질문 대상(네이버 패널티)을 직접 언급 · 금지어 0', '네이버 패널티' in script_text and not BANNED_RE.search(cons_text), script_text[:80])
+        check('상담 멘트가 질문 대상(이직을 준비)을 직접 언급 · 금지어 0', '이직을 준비' in script_text and not BANNED_RE.search(cons_text), script_text[:80])
         page.click('.ai-result .script-copy')
         page.wait_for_timeout(400)
         try:
@@ -259,14 +259,14 @@ def main():
         log_count0 = page.locator('#log-list .log-item').count()
         check('기록 탭: 리딩 2건 저장(원카드 자점+상담 / 쓰리카드)', log_count0 == 2 and page.locator('#log-empty').is_hidden(), log_count0)
         first_q = page.locator('#log-list .log-item .log-q').first.inner_text()
-        check('기록 항목에 질문·카드·결과 요약 표시', '네이버 패널티' in first_q and page.locator('#log-list .log-item .log-card img').count() >= 4 and '선도성모' in page.locator('#log-list .log-item').first.inner_text())
+        check('기록 항목에 질문·카드·결과 요약 표시', '이직을 준비' in first_q and page.locator('#log-list .log-item .log-card img').count() >= 4 and '선도성모' in page.locator('#log-list .log-item').first.inner_text())
         shot(page, '08-log-mobile.png')
 
         # 다시 보기
         page.click('#log-list .log-item >> nth=1 >> [data-act="open-rec"]')
         page.wait_for_selector('#view-read:not([hidden]) #step-result:not([hidden])')
         page.wait_for_selector('.ai-result', timeout=5000)
-        check('기록 "다시 보기" → 리딩 결과 뷰 복원', page.locator('.tab[data-tab="read"]').get_attribute('aria-selected') == 'true' and '네이버 패널티' in page.locator('#q-echo').inner_text() and page.locator('.ai-result .ai-headline').count() == 1)
+        check('기록 "다시 보기" → 리딩 결과 뷰 복원', page.locator('.tab[data-tab="read"]').get_attribute('aria-selected') == 'true' and '이직을 준비' in page.locator('#q-echo').inner_text() and page.locator('.ai-result .ai-headline').count() == 1)
 
         # 기록 복사
         page.click('.tab[data-tab="log"]')
@@ -359,7 +359,7 @@ def main():
         page2.wait_for_timeout(500)
         page2.click('.tab[data-tab="read"]')
         page2.click('#topic-chips [data-id="work"]')
-        page2.fill('#question-input', '오늘 네이버 패널티가 사라질까요?')
+        page2.fill('#question-input', '이직을 준비해도 괜찮을까요?')
         page2.click('#btn-to-pick')
         page2.wait_for_selector('#step-pick:not([hidden])')
         page2.evaluate("window.__sillaTest.pickCardNum(35, 'upright')")
@@ -371,7 +371,7 @@ def main():
         check('미리보기: 공식 카드 원형(선도성모·생명의 근원·정방향 의미·치트키) 표시', '선도성모' in prev_text and '생명의 근원' in prev_text and page2.locator('.ai-preview .preview-card').count() == 1 and page2.locator('.ai-preview .preview-card .pc-mode').count() == 1)
         sample_text = page2.locator('.ai-preview .preview-sample').inner_text()
         check('미리보기: 실제 연결 시 출력될 예시 구조(샘플) — headline·deepReading·flowSteps·relevantKeywords·selfQuestion', '실제 AI 연결 시 출력될 예시 구조 (샘플)' in sample_text and all(x in sample_text for x in ['headline', 'deepReading', 'flowSteps', 'relevantKeywords', 'selfQuestion']))
-        check('미리보기 샘플은 질문에 대한 가짜 리딩을 지어내지 않음', '네이버 패널티' not in sample_text and page2.locator('.ai-preview .ai-headline').count() == 0)
+        check('미리보기 샘플은 질문에 대한 가짜 리딩을 지어내지 않음', '이직을 준비' not in sample_text and page2.locator('.ai-preview .ai-headline').count() == 0)
         check('미리보기 전체에 금지어(임신·성적 반응 등) 0건 (자점 라인 포함)', not BANNED_RE.search(prev_text))
         check('미리보기 DEPLOY 안내 표시', 'DEPLOY.md' in prev_text and 'GEMINI_API_KEY' in prev_text)
         shot(page2, '09-reading-preview-nokey-mobile.png')
