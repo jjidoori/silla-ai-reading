@@ -4,7 +4,7 @@
    · 구매자 인증 필수: 유효한 서명 토큰(쿠키 sri_auth 또는 Authorization: Bearer)이 없으면 401 unauthorized
      (lib/auth.js · AUTH_DISABLED=true 인 로컬/검증 환경에서만 통과)
    요청: { question, topic, subTopic, mode, spread, cards:[{num,orientation?}], todayEnergy? }
-   · GEMINI_API_KEY → Google Gemini (기본 gemini-flash-latest, 404 시 사용 가능 모델 조회 후 자동 교체, JSON schema 강제)
+   · GEMINI_API_KEY → Google Gemini (기본 gemini-flash-lite-latest, 404 시 사용 가능 모델 조회 후 자동 교체, JSON schema 강제)
    · OPENAI_API_KEY → OpenAI (기본 gpt-4o-mini, json_object)
    · 둘 다 없으면 503 { ok:false, code:"no_api_key" } (가짜 문장 생성 안 함)
    · MOCK_AI=1 (로컬 테스트 전용) → 구조 검증용 mock 응답
@@ -124,7 +124,7 @@ function pickProvider(env) {
   const e = env || process.env;
   if (e.MOCK_AI === '1') return { name: 'mock', model: 'mock-preview' };
   if (e.GEMINI_API_KEY) {
-    return { name: 'gemini', key: e.GEMINI_API_KEY, model: e.GEMINI_MODEL || 'gemini-flash-latest' };
+    return { name: 'gemini', key: e.GEMINI_API_KEY, model: e.GEMINI_MODEL || 'gemini-flash-lite-latest' };
   }
   if (e.OPENAI_API_KEY) {
     return { name: 'openai', key: e.OPENAI_API_KEY, model: e.OPENAI_MODEL || 'gpt-4o-mini' };
@@ -145,7 +145,7 @@ async function pickAvailableFlashModel(provider, f) {
       .filter((n) => /flash/.test(n) && !/(image|audio|tts|live|embedding)/.test(n));
     const score = (n) => {
       const v = n.match(/gemini-(\d+)\.(\d+)/);
-      return (v ? Number(v[1]) * 100 + Number(v[2]) : 0) - (/lite/.test(n) ? 50 : 0) - (/preview|exp/.test(n) ? 10 : 0);
+      return (v ? Number(v[1]) * 100 + Number(v[2]) : 0)  + (/lite/.test(n) ? 50 : 0) - (/preview|exp/.test(n) ? 10 : 0);
     };
     const tried = provider._tried || [];
     const rest = names.filter((n) => !tried.includes(n));
