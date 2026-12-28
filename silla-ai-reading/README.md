@@ -42,7 +42,7 @@ python3 tests/e2e_check.py              # 헤드리스 Chromium 실캡처 (75 ch
 요청:
 ```json
 {
-  "question": "오늘 네이버 패널티가 사라질까요?",
+  "question": "이직을 준비해도 괜찮을까요?",
   "topic": "work",
   "subTopic": "",
   "mode": "self",
