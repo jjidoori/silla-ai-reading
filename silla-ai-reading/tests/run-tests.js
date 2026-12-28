@@ -171,7 +171,7 @@ async function main() {
   });
 
   console.log('\n=== 2. 프롬프트 · 안전 필터 단위 검증 ===');
-  const reqBase = { question: '오늘 네이버 패널티가 사라질까요?', topic: 'work', mode: 'self', spread: 'one', cards: [{ num: 35, orientation: 'upright' }] };
+  const reqBase = { question: '이직을 준비해도 괜찮을까요?', topic: 'work', mode: 'self', spread: 'one', cards: [{ num: 35, orientation: 'upright' }] };
 
   test('요청 검증: 잘못된 카드 번호/장수/모드 → ValidationError', () => {
     assert.throws(() => prompt.normalizeRequest({ question: 'q', topic: 'work', mode: 'self', spread: 'one', cards: [{ num: 58 }] }), /1~57/);
@@ -195,7 +195,7 @@ async function main() {
   });
   test('자점(self) 프롬프트: 공식 카드 데이터(No.35 선도성모·핵심·4대 상징·의미) 서버 주입', () => {
     const u = pSelf.user;
-    assert.ok(u.includes('오늘 네이버 패널티가 사라질까요?'));
+    assert.ok(u.includes('이직을 준비해도 괜찮을까요?'));
     assert.ok(u.includes('[주제] 일·사업'));
     assert.ok(u.includes('No.35 선도성모 (Seondo Seongmo) · 정방향'));
     assert.ok(u.includes('생명의 근원, 깊은 바다처럼 품어 안는 자애로운 보호'));
@@ -313,7 +313,7 @@ async function main() {
 
   await testAsync('MOCK_AI=1 자점: 구조 검증 + 서버 공식 카드명 + 금지 키워드 0건', async () => {
     clearAIEnv(); process.env.MOCK_AI = '1';
-    const tampered = { question: '오늘 네이버 패널티가 사라질까요?', topic: 'work', mode: 'self', spread: 'one', cards: [{ num: 35, orientation: 'upright', name: '가짜카드', core: '가짜' }] };
+    const tampered = { question: '이직을 준비해도 괜찮을까요?', topic: 'work', mode: 'self', spread: 'one', cards: [{ num: 35, orientation: 'upright', name: '가짜카드', core: '가짜' }] };
     const r = await httpReq(port, 'POST', '/api/reading', tampered);
     assert.strictEqual(r.status, 200);
     assert.strictEqual(r.json.ok, true);
@@ -321,7 +321,7 @@ async function main() {
     assert.strictEqual(r.json.mock, true);
     assert.strictEqual(r.json.cards[0].name, '선도성모');
     const res = r.json.result;
-    assert.ok(res.headline.includes('네이버 패널티'));
+    assert.ok(res.headline.includes('이직을 준비'));
     assert.ok(res.deepReading.length > 30);
     assert.strictEqual(res.flowSteps.length, 3);
     assert.deepStrictEqual(res.flowSteps.map((s) => s.title), ['① 흐름 읽기', '② 실제 상황 대입', '③ 조심할 포인트']);
@@ -338,7 +338,7 @@ async function main() {
     const res = r.json.result;
     for (const k of ['headline', 'evidence', 'script', 'followUp', 'caution']) assert.ok(typeof res[k] === 'string' && res[k].length > 3, k);
     assert.ok(res.relevantKeywords.length >= 2);
-    assert.ok(res.script.includes('네이버 패널티'));
+    assert.ok(res.script.includes('이직을 준비'));
     assert.ok(!JSON.stringify(res).match(/임신|출산|성적 반응/));
   });
 
@@ -360,7 +360,7 @@ async function main() {
     const origFetch = global.fetch;
     let captured = null;
     const fakeResult = {
-      headline: '「오늘 네이버 패널티가 사라질까요?」 — 선도성모의 보호 기운이 받쳐 주지만, 정리는 필요해요.',
+      headline: '「이직을 준비해도 괜찮을까요?」 — 선도성모의 보호 기운이 받쳐 주지만, 정리는 필요해요.',
       deepReading: '카드의 바다 상징은 넓게 품어 안는 회복을 뜻합니다.',
       flowSteps: [{ title: '① 흐름 읽기', text: 'a' }, { title: '② 실제 상황 대입', text: 'b' }, { title: '③ 조심할 포인트', text: 'c' }],
       relevantKeywords: ['임신', '성적 반응', '모성', '자애로운 보호', '애액'],
