@@ -420,6 +420,7 @@ module.exports = async function handler(req, res) {
   try {
     const body = await readJsonBody(req);
     const out = await handleRequest(body, req);
+    if (out.status===200 && out.payload && out.payload.ok) { const cat=[body.topic,body.subTopic].filter(Boolean).join(' · ').slice(0,60); await require('../lib/stats.js').logEvent({name:auth.displayName,last4:auth.last4||'',type:'리딩',category:cat}); }
     sendJson(res, out.status, out.payload, commonHeaders);
   } catch (err) {
     if (err instanceof ValidationError) {

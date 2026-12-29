@@ -183,7 +183,8 @@ module.exports = async function handler(req, res) {
     }
 
     const displayName = hit.rawName || hit.name;
-    const signed = signToken(displayName, { env: process.env });
+    const signed = signToken(displayName, { env: process.env, last4: last4 });
+    await require('../lib/stats.js').logEvent({name:displayName,last4:last4,type:'입장',category:''});
     const cookie = buildCookie(signed.token, { maxAge: signed.expiresIn, secure: isSecureRequest(req) });
     sendJson(res, 200, { ok: true, token: signed.token, displayName: displayName, expiresIn: signed.expiresIn }, Object.assign({}, commonHeaders, { 'Set-Cookie': cookie }));
   } catch (err) {
