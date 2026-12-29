@@ -319,6 +319,7 @@
     authState.name = name || '';
     setWhoami();
     setGateOpen(false);
+    setTimeout(function () { if (typeof pullRecords === 'function') pullRecords(); }, 300);
   }
   function authLost(msg) {
     authState.token = '';
@@ -411,7 +412,31 @@
       return a.filter(validRecShape).sort(function (x, y) { return y.ts - x.ts; });
     } catch (e) { return []; }
   }
-  function histSave(arr) { lsSet('sri:history', JSON.stringify(arr.slice(0, 50))); }
+  function histSave(arr) { lsSet('sri:history', JSON.stringify(arr.slice(0, 50))); pushRecords(); }
+  var syncTimer = null, syncing = false;
+  function pushRecords() {
+    if (!authState.token && !document.cookie) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      fetch('/api/records', { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()), credentials: 'same-origin', body: JSON.stringify({ records: histLoad() }) }).catch(function () {});
+    }, 800);
+  }
+  function pullRecords() {
+    if (syncing) return; syncing = true;
+    fetch('/api/records', { headers: authHeaders(), credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        syncing = false;
+        if (!j || !Array.isArray(j.records)) return;
+        var byId = {};
+        histLoad().concat(j.records.filter(validRecShape)).forEach(function (r) { byId[r.id] = r; });
+        var merged = Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 50);
+        lsSet('sri:history', JSON.stringify(merged));
+        pushRecords();
+        if (state.tab === 'log') renderLog();
+      })
+      .catch(function () { syncing = false; });
+  }
   function saveRecord(rec) {
     if (!rec || !rec.id) return;
     var arr = histLoad().filter(function (r) { return r && r.id !== rec.id; });
