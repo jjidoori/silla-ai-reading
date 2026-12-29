@@ -820,7 +820,7 @@
       var jokers = shuffle([53, 54, 55, 56, 57]);
       nums[Math.floor(Math.random() * nums.length)] = jokers[0];
     }
-    state.fanCards = nums.map(function (n) { return { num: n, orientation: Math.random() < 0.22 ? 'reversed' : 'upright' }; });
+    state.fanCards = nums.map(function (n) { return { num: n, orientation: Math.random() < 0.10 ? 'reversed' : 'upright' }; });
     state.picks = [];
   }
   function renderPick() {
