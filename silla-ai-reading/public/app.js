@@ -1146,7 +1146,7 @@
     var r = entry.result || {};
     var mode = rec.mode;
     var kw = safeKeywords(r.relevantKeywords, questionAllowsLiteral(rec.question), rec.cards.map(function (x) { return byN[x.num]; }), 4);
-    var providerLabel = entry.mock ? '🧪 Mock 응답 — 테스트용' : (entry.provider === 'gemini' ? '✨ Gemini · ' + entry.model : (entry.provider === 'openai' ? '🤖 OpenAI · ' + entry.model : 'AI 심화 리딩'));
+    var providerLabel = entry.mock ? '🧪 Mock 응답 — 테스트용' : ('AI 심화 리딩');
     var h = '<div class="ai-card ai-result fade-in" data-state="ok">';
     h += '<div class="ai-topbar"><div class="ai-badges"><span class="badge ' + (entry.mock ? 'warn' : 'ai') + '">' + esc(providerLabel) + '</span><span class="badge gold">' + (mode === 'consult' ? '상담 할 때 · 근거와 접근법' : '자점 볼 때 · 나의 시선 전개') + '</span></div><button type="button" class="ai-copy-btn" data-act="copy-all">전체 복사</button></div>';
     if (rec.spread === 'three' && r.interaction) {
