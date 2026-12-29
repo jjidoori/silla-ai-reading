@@ -593,3 +593,9 @@ html[data-wide] .deck-grid{grid-template-columns:repeat(5, 1fr);}
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important;}
 }
+
+.install-guide{position:relative;margin:10px 0;padding:12px 36px 12px 14px;border:1px solid rgba(212,175,55,.45);border-radius:14px;background:rgba(212,175,55,.08)}
+.install-title{margin:0 0 4px;font-weight:700}
+.install-text{margin:0;font-size:13px;line-height:1.55;opacity:.9}
+.install-btn{margin-top:8px}
+.install-close{position:absolute;top:6px;right:10px;background:none;border:0;font-size:20px;cursor:pointer;color:inherit}

@@ -946,7 +946,7 @@
           '</div>' +
           '<span class="pos-label' + (animate ? '' : ' on') + '">' + esc(c.position) + '</span>' +
           '<span class="card-mini-name">No.' + c.num + ' ' + esc(card.name) + '</span>' +
-          (c.orientation === 'reversed' ? '<span class="ori-badge rev">역방향</span>' : '<span class="ori-badge">정방향</span>') +
+          (c.orientation === 'reversed' ? '<span class="ori-badge rev">역방향처럼 작용</span>' : '<span class="ori-badge">정방향</span>') +
         '</div>';
       }).join('');
       if (animate) {
@@ -1089,7 +1089,7 @@
     rec.cards.forEach(function (c) {
       var card = byN[c.num];
       if (!card) return;
-      var oriKo = c.orientation === 'reversed' ? '역방향' : '정방향';
+      var oriKo = c.orientation === 'reversed' ? '역방향처럼 작용' : '정방향';
       var core = cleanCoreClient(card.core, allow);
       var kws = safeKeywords(card.keywords, allow, [card], 5);
       var meanings = ((c.orientation === 'reversed' ? card.reversed : card.upright) || []).slice(0, 3);
@@ -1185,7 +1185,7 @@
     lines.push('✦ 신라의 속삭임 · AI 실전 리딩');
     lines.push('질문: ' + (rec.question || '(질문 없음 — ' + topicLabel(rec.topic) + ' 흐름)'));
     lines.push('주제: ' + topicLabel(rec.topic) + (rec.subtopic ? ' · ' + rec.subtopic : '') + ' · ' + (mode === 'consult' ? '상담 할 때' : '자점 볼 때') + ' · ' + spreadLabel(rec.spread));
-    lines.push('카드: ' + rec.cards.map(function (c) { return 'No.' + c.num + ' ' + cardName(c.num) + (c.orientation === 'reversed' ? '(역방향)' : ''); }).join(' / '));
+    lines.push('카드: ' + rec.cards.map(function (c) { return 'No.' + c.num + ' ' + cardName(c.num) + (c.orientation === 'reversed' ? '(역방향처럼 작용)' : ''); }).join(' / '));
     lines.push('');
     if (r.interaction) { lines.push('[3장의 흐름] ' + r.interaction); lines.push(''); }
     if (Array.isArray(r.cardRoles) && r.cardRoles.length) {
@@ -1214,7 +1214,7 @@
     var lines = ['✦ 신라의 속삭임 · 카드 원형 (미리보기 모드)', '질문: ' + (rec.question || '(질문 없음)'), ''];
     rec.cards.forEach(function (c) {
       var card = byN[c.num]; if (!card) return;
-      lines.push('No.' + card.n + ' ' + card.name + ' (' + (c.orientation === 'reversed' ? '역방향' : '정방향') + (rec.spread === 'three' ? ' · ' + c.position : '') + ')');
+      lines.push('No.' + card.n + ' ' + card.name + ' (' + (c.orientation === 'reversed' ? '역방향처럼 작용' : '정방향') + (rec.spread === 'three' ? ' · ' + c.position : '') + ')');
       lines.push('· 핵심: ' + cleanCoreClient(card.core, allow));
       lines.push('· 키워드: ' + safeKeywords(card.keywords, allow, [card], 5).join(', '));
       var meanings = ((c.orientation === 'reversed' ? card.reversed : card.upright) || []).slice(0, 3);
@@ -1752,5 +1752,35 @@
     if (t.closest('#btn-export')) { exportBackup(); return; }
     if (t.closest('#btn-restore')) { var f = document.getElementById('restore-file'); if (f) f.click(); return; }
     if (t.closest('#btn-logout')) { handleLogout(); return; }
+  });
+})();
+
+/* 앱 설치 안내 — 이미 앱으로 열렸으면 숨김 */
+(function () {
+  var guide = document.getElementById('install-guide');
+  if (!guide) return;
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (standalone || localStorage.getItem('silla-install-guide-closed')) return;
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var text = document.getElementById('install-text');
+  var btn = document.getElementById('install-btn');
+  if (isIOS) {
+    text.textContent = '아이폰은 아래 공유 버튼(⬆)을 누르고 “홈 화면에 추가”를 고르면 앱처럼 열려요.';
+    guide.hidden = false;
+  }
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    text.textContent = '버튼 한 번이면 홈 화면에 앱으로 설치돼요.';
+    btn.hidden = false; guide.hidden = false;
+  });
+  btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { guide.hidden = true; deferred = null; });
+  });
+  document.getElementById('install-close').addEventListener('click', function () {
+    guide.hidden = true;
+    try { localStorage.setItem('silla-install-guide-closed', '1'); } catch (e) {}
   });
 })();

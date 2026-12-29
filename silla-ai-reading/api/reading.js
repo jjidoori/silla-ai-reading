@@ -4,7 +4,7 @@
    · 구매자 인증 필수: 유효한 서명 토큰(쿠키 sri_auth 또는 Authorization: Bearer)이 없으면 401 unauthorized
      (lib/auth.js · AUTH_DISABLED=true 인 로컬/검증 환경에서만 통과)
    요청: { question, topic, subTopic, mode, spread, cards:[{num,orientation?}], todayEnergy? }
-   · GEMINI_API_KEY → Google Gemini (기본 gemini-flash-lite-latest (flash는 30초 무응답이라 제외), 404 시 사용 가능 모델 조회 후 자동 교체, JSON schema 강제)
+   · GEMINI_API_KEY → Google Gemini (기본 gemini-flash-latest (유료 등급 전환 후 flash 사용), 404 시 사용 가능 모델 조회 후 자동 교체, JSON schema 강제)
    · OPENAI_API_KEY → OpenAI (기본 gpt-4o-mini, json_object)
    · 둘 다 없으면 503 { ok:false, code:"no_api_key" } (가짜 문장 생성 안 함)
    · MOCK_AI=1 (로컬 테스트 전용) → 구조 검증용 mock 응답
@@ -124,7 +124,7 @@ function pickProvider(env) {
   const e = env || process.env;
   if (e.MOCK_AI === '1') return { name: 'mock', model: 'mock-preview' };
   if (e.GEMINI_API_KEY) {
-    return { name: 'gemini', key: e.GEMINI_API_KEY, model: e.GEMINI_MODEL || 'gemini-flash-lite-latest' };
+    return { name: 'gemini', key: e.GEMINI_API_KEY, model: e.GEMINI_MODEL || 'gemini-flash-latest' };
   }
   if (e.OPENAI_API_KEY) {
     return { name: 'openai', key: e.OPENAI_API_KEY, model: e.OPENAI_MODEL || 'gpt-4o-mini' };
@@ -265,7 +265,7 @@ function buildMockRaw(req, prompt) {
   const q = req.question || `${req.topicLabel} 전반의 흐름`;
   const flow = FLOW_BY_TOPIC[req.topic] || FLOW_BY_TOPIC['상황 / 이미지'];
   const c0 = req.cards[0].card;
-  const c0ori = req.cards[0].orientation === 'reversed' ? '역방향' : '정방향';
+  const c0ori = req.cards[0].orientation === 'reversed' ? '역방향처럼 작용' : '정방향';
   const c0kw = pickKw(c0);
   const c0core = c0.core.replace(/\s*\([^()]*\)\s*$/, '');
   const rawSym = (c0.symbols && c0.symbols[0]) || { t: c0.name, d: c0core };
@@ -295,7 +295,7 @@ function buildMockRaw(req, prompt) {
     flowSteps: [
       { title: '① 흐름 읽기', text: `${c0.name}는 ${kws.slice(0, 2).join('·')}의 기운으로 ${flow.flow}을 가리켜요. 「${q}」의 답은 한 번에 뒤집히기보다 이 정리의 과정에서 드러납니다.` },
       { title: '② 실제 상황 대입', text: `지금 바로 할 일은 ${flow.action}` },
-      { title: '③ 조심할 포인트', text: `${c0ori === '역방향' ? '역방향으로 놓인 만큼 조급함이나 과신이 흐름을 꼬을 수 있어요. ' : ''}카드가 가리키는 방향만 믿고 상대나 기관의 실제 답을 확인하지 않은 채 결론을 내리지 마세요.` }
+      { title: '③ 조심할 포인트', text: `${c0ori === '역방향처럼 작용' ? '역방향처럼 작용하는 만큼 조급함이나 과신이 흐름을 꼬을 수 있어요. ' : ''}카드가 가리키는 방향만 믿고 상대나 기관의 실제 답을 확인하지 않은 채 결론을 내리지 마세요.` }
     ],
     relevantKeywords: kws,
     selfQuestion: `「${q}」에 대해 지금 내가 바꿀 수 있는 것과 기다려야 하는 것을 나눠 보고 있나요?`
