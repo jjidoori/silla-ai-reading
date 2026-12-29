@@ -277,7 +277,7 @@ function signToken(displayName, opts) {
   const env = o.env || process.env;
   const nowSec = Math.floor((typeof o.now === 'number' ? o.now : Date.now()) / 1000);
   const ttlSec = typeof o.ttlSec === 'number' ? o.ttlSec : getTtlSec(env);
-  const payload = { n: String(displayName == null ? '' : displayName).slice(0, 40), iat: nowSec, exp: nowSec + ttlSec };
+  const payload = { n: String(displayName == null ? '' : displayName).slice(0, 40), l: /^\d{4}$/.test(String(o.last4||'')) ? String(o.last4) : '', iat: nowSec, exp: nowSec + ttlSec };
   const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   return { token: body + '.' + hmac(getSecret(env), body), expiresIn: ttlSec, exp: payload.exp };
 }
@@ -299,7 +299,7 @@ function verifyToken(token, opts) {
   if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) return null;
   if (payload.exp <= nowSec) return null;
   if (typeof payload.iat === 'number' && payload.iat > nowSec + 300) return null;
-  return { displayName: payload.n, iat: payload.iat, exp: payload.exp };
+  return { displayName: payload.n, last4: typeof payload.l==='string'?payload.l:'', iat: payload.iat, exp: payload.exp };
 }
 
 /* ───── 요청 헤더 · 쿠키 ───── */
@@ -359,7 +359,7 @@ function authenticate(req, env) {
   const token = extractToken(req);
   const payload = verifyToken(token, { env: e });
   if (!payload) return { ok: false, code: 'unauthorized' };
-  return { ok: true, displayName: payload.displayName, disabled: false, token: token };
+  return { ok: true, displayName: payload.displayName, last4: payload.last4||'', disabled: false, token: token };
 }
 
 module.exports = {
