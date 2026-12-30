@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A352F">
+<title>Whispers of Silla · AI Reading Companion</title>
+<meta name="description" content="Whispers of Silla — a 57-card oracle deck of ancient Silla with an AI-assisted reading companion. Ask one question, draw a card, and read it in a personal lens or a client-ready script.">
+<meta name="application-name" content="Whispers of Silla">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Whispers of Silla">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Whispers of Silla · AI Reading Companion">
+<meta property="og:title" content="Whispers of Silla · AI Reading Companion">
+<meta property="og:description" content="A 57-card oracle deck of ancient Silla × AI reading companion. One question, one card — a personal lens or a client-ready script.">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="/icons/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Whispers of Silla · AI Reading Companion">
+<meta name="twitter:description" content="57 oracle cards of ancient Silla × AI reading companion.">
+<meta name="twitter:image" content="/icons/og-cover.png">
+<link rel="manifest" href="/en/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/en/en.css">
+</head>
+<body>
+<!-- ═══════ Reader access gate — one-time activation / returning reader ═══════ -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="gate-card">
+    <div class="gate-emblem" aria-hidden="true">✦</div>
+    <p class="gate-kicker">READER ACCESS</p>
+    <h2 id="gate-title">Whispers of Silla<span>Ancient Silla Oracle · AI Reading Companion</span></h2>
+    <p class="gate-lead">Enter the <b>access code</b> from your card's QR sticker the first time, then return anytime with your <b>email</b>.</p>
+    <div class="gate-tabs" role="tablist" aria-label="Access mode">
+      <button type="button" class="gate-tab" role="tab" data-gate-tab="activate" aria-selected="true" aria-controls="gate-form-activate">First-time Activation</button>
+      <button type="button" class="gate-tab" role="tab" data-gate-tab="login" aria-selected="false" aria-controls="gate-form-login">Returning Reader</button>
+    </div>
+    <p class="gate-prefilled" id="gate-prefilled" hidden></p>
+    <form class="gate-form" id="gate-form-activate" novalidate>
+      <label class="gate-label" for="gate-code">Access code</label>
+      <input class="gate-input gate-code" id="gate-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX" enterkeyhint="next" required>
+      <label class="gate-label" for="gate-email">Your email</label>
+      <input class="gate-input" id="gate-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" enterkeyhint="done" required>
+      <p class="gate-error" id="gate-error-activate" role="alert" hidden></p>
+      <button type="submit" class="btn primary full gate-submit" id="gate-submit-activate">Activate &amp; Enter</button>
+      <p class="gate-hint">One code registers to one email, once. After that, sign in from any device with that email.</p>
+    </form>
+    <form class="gate-form" id="gate-form-login" novalidate hidden>
+      <label class="gate-label" for="gate-login-email">Email you registered</label>
+      <input class="gate-input" id="gate-login-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" enterkeyhint="done" required>
+      <p class="gate-error" id="gate-error-login" role="alert" hidden></p>
+      <button type="submit" class="btn primary full gate-submit" id="gate-submit-login">Sign In</button>
+      <p class="gate-hint">Use the email you entered when you first activated your code. Welcome back anytime.</p>
+    </form>
+    <p class="gate-checking" id="gate-checking" hidden>Checking your access…</p>
+    <p class="gate-note">Your questions and readings are never stored on our side — they stay on this device only.</p>
+  </div>
+</div>
+
+<div class="wrap" id="app-wrap" aria-hidden="true">
+  <header class="top">
+    <svg class="emblem" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M32 55c-9 0-17-6-20-15 5-1 10 0 13 3-3-8-1-15 7-21 8 6 10 13 7 21 3-3 8-4 13-3-3 9-11 15-20 15z"/><path d="M32 55c-5-9-5-18 0-28 5 10 5 19 0 28z"/><path d="M13 40c6-9 13-15 19-17M51 40c-6-9-13-15-19-17"/></g></svg>
+    <div>
+      <h1>Whispers of Silla</h1>
+      <p class="sub">The Thousand-Year Tale · AI Reading Companion</p>
+    </div>
+    <span class="brand-tag">AI × K-Oracle</span>
+  </header>
+  <div class="hairline"></div>
+
+  <div class="tabs-wrap" id="tabs-wrap">
+    <nav class="tabs" role="tablist" aria-label="Choose a screen">
+      <button type="button" class="tab" role="tab" data-tab="today" aria-selected="true" aria-controls="view-today">Today</button>
+      <button type="button" class="tab" role="tab" data-tab="read" aria-selected="false" aria-controls="view-read">Reading</button>
+      <button type="button" class="tab" role="tab" data-tab="deck" aria-selected="false" aria-controls="view-deck">Deck</button>
+      <button type="button" class="tab" role="tab" data-tab="journal" aria-selected="false" aria-controls="view-journal">Journal</button>
+    </nav>
+  </div>
+
+  <main>
+    <!-- ═══════ TODAY ═══════ -->
+    <section id="view-today" role="tabpanel" aria-label="Card of the Day">
+      <div class="panel tight" aria-label="Card of the Day">
+        <p class="label">Card of the Day <span class="label-note" id="today-date"></span></p>
+        <div class="card-stage">
+          <div class="card-aura" id="card-aura"></div>
+          <div class="oday-card" id="oday-card" role="button" tabindex="0" aria-label="Turn over today's card">
+            <div class="flip-inner" id="oday-inner">
+              <div class="flip-face flip-back"><img id="oday-back" src="/cards/back.webp" alt="Card back"></div>
+              <div class="flip-face flip-front"><img id="oday-img" src="/cards/back.webp" alt="Today's card"></div>
+            </div>
+          </div>
+        </div>
+        <p class="card-cap" id="oday-cap">Tap the card to hear today's whisper</p>
+        <div class="card-btns" id="oday-btns">
+          <button type="button" class="btn primary" id="btn-draw" data-act="draw">Draw today's card</button>
+        </div>
+      </div>
+      <div id="today-explain" class="oday-explain"></div>
+
+      <div class="panel install-panel" id="install-panel" hidden>
+        <div class="install-head">
+          <p class="label">Use it like an app</p>
+          <button type="button" class="install-close" id="install-dismiss">Hide</button>
+        </div>
+        <div class="install-row"><b>iPhone · Safari</b><span>Tap <b>Share</b> (□↑) at the bottom, then <b>Add to Home Screen</b> → <b>Add</b>. It opens full-screen from your home screen.</span></div>
+        <div class="install-row"><b>Android · Chrome</b><span>Tap the <b>⋮</b> menu at the top right, then <b>Install app</b> or <b>Add to Home screen</b>.</span></div>
+        <p class="hint">Once opened, the cards stay on your device — only the AI reading is fetched live.</p>
+      </div>
+    </section>
+
+    <!-- ═══════ READING ═══════ -->
+    <section id="view-read" role="tabpanel" aria-label="Reading" hidden>
+      <!-- STEP 1: question · lens · spread -->
+      <div id="step-ask">
+        <div class="panel">
+          <p class="label">What's on your mind?</p>
+          <div class="chips" id="topic-chips" role="group" aria-label="Choose a topic"></div>
+          <div id="subtopic-wrap" hidden>
+            <p class="sub-q">What's the situation right now?</p>
+            <div class="chips" id="subtopic-chips" role="group" aria-label="Love situation"></div>
+          </div>
+          <textarea class="q-input mt10" id="question-input" rows="2" maxlength="500" placeholder="Ask in one line (e.g., Is it a good time to change jobs?)" enterkeyhint="done" autocomplete="off" aria-label="Your question"></textarea>
+          <div class="q-meta"><span class="q-count" id="q-count">0 / 500</span></div>
+          <p class="sub-h">Need inspiration?</p>
+          <div class="chips example-chips" id="example-chips" role="group" aria-label="Example questions"></div>
+        </div>
+
+        <div class="panel">
+          <p class="label">Reading lens</p>
+          <div class="mode-grid" id="mode-chips" role="group" aria-label="Choose a lens"></div>
+          <p class="hint"><b>Read for Myself</b> gives you a personal lens to act on today. <b>Read for a Client</b> gives you the evidence and a script you can say aloud.</p>
+        </div>
+
+        <div class="panel">
+          <p class="label">Choose a spread</p>
+          <div class="spreads" role="group" aria-label="Choose a spread">
+            <button type="button" class="spread" data-spread="one" aria-pressed="true"><b>One Card</b><span>1 card · the heart of this moment</span></button>
+            <button type="button" class="spread" data-spread="three" aria-pressed="false"><b>Three Cards</b><span>3 cards · Past → Present → Future</span></button>
+          </div>
+          <button type="button" class="btn primary full mt10" id="btn-to-pick" data-act="to-pick">Lay out the cards ✦</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: pick cards -->
+      <div id="step-pick" hidden>
+        <div class="panel tight">
+          <p class="step-hint" id="pick-hint"></p>
+          <div class="picked-row" id="picked-row"></div>
+          <div class="fan" id="fan"></div>
+          <div class="pick-actions">
+            <button type="button" class="btn ghost" data-act="shuffle">↻ Shuffle</button>
+            <button type="button" class="btn primary" id="btn-reveal" data-act="reveal" disabled>Turn them over</button>
+          </div>
+          <div style="text-align:center; margin-top:4px;">
+            <button type="button" class="text-btn" data-act="back-ask">← Change question or spread</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: result -->
+      <div id="step-result" hidden>
+        <div class="panel tight" id="result-head">
+          <div class="q-echo" id="q-echo"></div>
+          <div class="mode-mini" id="result-mode" role="group" aria-label="Switch lens"></div>
+          <div class="reveal-row" id="reveal-row"></div>
+        </div>
+        <div id="ai-box"></div>
+        <div class="actions">
+          <button type="button" class="btn primary" data-act="again">Same question · new cards</button>
+          <button type="button" class="btn ghost" data-act="to-ask">New question</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════ DECK (57 cards) ═══════ -->
+    <section id="view-deck" role="tabpanel" aria-label="The 57-card Deck" hidden>
+      <div class="panel tight">
+        <div class="collect">
+          <div class="collect-head">
+            <span class="collect-title">The 57-card Deck</span>
+            <span class="collect-count" id="collect-count"></span>
+          </div>
+          <div class="collect-bar" role="progressbar" aria-label="Cards drawn" aria-valuemin="0" aria-valuemax="57" id="collect-bar"><div class="collect-fill" id="collect-fill"></div></div>
+          <p class="collect-hint" id="collect-hint"></p>
+        </div>
+        <div class="deck-tools">
+          <input class="search-input" id="deck-search" type="search" placeholder="Search name, number, keyword" autocomplete="off" aria-label="Search cards">
+          <select class="sel" id="deck-group" aria-label="Group filter"></select>
+          <select class="sel" id="deck-jump" aria-label="Jump to card number"><option value="">Jump to No.</option></select>
+        </div>
+        <div class="deck-toolrow">
+          <button type="button" class="chip small-chip" id="deck-back-toggle" aria-pressed="false">Show card backs</button>
+          <span class="deck-note">Joker cards 53–57 use their own back design · tap a card for its full guide</span>
+        </div>
+      </div>
+      <div id="deck-list"></div>
+      <p class="empty" id="deck-empty" hidden>No card matches that search. Try another word or group.</p>
+    </section>
+
+    <!-- ═══════ JOURNAL (saved on this device) ═══════ -->
+    <section id="view-journal" role="tabpanel" aria-label="Journal" hidden>
+      <div class="panel tight">
+        <div class="log-tools">
+          <div>
+            <span class="collect-title">Reading Journal</span>
+            <p class="collect-hint" id="log-count-hint"></p>
+          </div>
+          <div class="log-tool-btns">
+            <button type="button" class="btn ghost small" id="btn-export">Save journal</button>
+            <button type="button" class="btn ghost small" id="btn-restore">Load journal</button>
+          </div>
+        </div>
+      </div>
+      <div id="log-list"></div>
+      <p class="empty" id="log-empty" hidden>No readings saved yet.<br>Hold a question and turn over a card.</p>
+    </section>
+  </main>
+
+  <p class="brand-foot">Whispers of Silla · Myowoldang</p>
+  <p class="notice-line">AI-assisted reading companion · For reflection and insight, not professional advice.</p>
+  <p class="whoami" id="whoami" hidden><span id="who-name"></span> · <button type="button" class="who-out" id="btn-logout">Sign out</button></p>
+</div>
+
+<!-- Card detail sheet -->
+<div class="sheet-mask" id="sheet-mask" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Card details">
+    <div class="sheet-grab"></div>
+    <button type="button" class="sheet-close" id="sheet-close" aria-label="Close">✕</button>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<input type="file" id="restore-file" accept="application/json,.json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/en/readings-en.js"></script>
+<script src="/en/app-en.js"></script>
+</body>
+</html>

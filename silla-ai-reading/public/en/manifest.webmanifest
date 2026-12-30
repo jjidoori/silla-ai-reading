@@ -1,0 +1,23 @@
+{
+  "name": "Whispers of Silla · AI Reading Companion",
+  "short_name": "Whispers of Silla",
+  "description": "Whispers of Silla — a 57-card oracle deck of ancient Silla × AI-assisted reading companion. A personal lens or a client-ready script.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/en/",
+  "scope": "/en/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#072B27",
+  "theme_color": "#0A352F",
+  "categories": ["lifestyle", "entertainment", "books"],
+  "icons": [
+    { "src": "/en/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/en/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/en/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Reading", "short_name": "Reading", "url": "/en/#read", "icons": [{ "src": "/en/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Card of the Day", "short_name": "Today", "url": "/en/#today", "icons": [{ "src": "/en/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
