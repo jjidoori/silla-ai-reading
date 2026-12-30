@@ -10,8 +10,20 @@
     "api/verify.js": {
       "maxDuration": 15,
       "includeFiles": "lib/**"
+    },
+    "api/en-reading.js": {
+      "maxDuration": 30,
+      "includeFiles": "lib/**"
+    },
+    "api/en-verify.js": {
+      "maxDuration": 20,
+      "includeFiles": "lib/**"
     }
   },
+  "rewrites": [
+    { "source": "/en", "destination": "/en/index.html" },
+    { "source": "/en/", "destination": "/en/index.html" }
+  ],
   "headers": [
     {
       "source": "/cards/(.*)",
@@ -23,6 +35,12 @@
       "source": "/api/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/en/sw-en.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
       ]
     },
     {

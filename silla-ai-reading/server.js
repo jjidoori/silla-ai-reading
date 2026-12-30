@@ -76,8 +76,14 @@ function createServer() {
     let pathname = '/';
     try { pathname = new URL(req.url, 'http://localhost').pathname; } catch (e) { return send(res, 400, 'Bad Request'); }
 
-    if (pathname === '/api/reading' || pathname === '/api/verify') {
-      const apiName = pathname === '/api/reading' ? 'reading' : 'verify';
+    const API_ROUTES = {
+      '/api/reading': 'reading',
+      '/api/verify': 'verify',
+      '/api/en-reading': 'en-reading',
+      '/api/en-verify': 'en-verify'
+    };
+    if (Object.prototype.hasOwnProperty.call(API_ROUTES, pathname)) {
+      const apiName = API_ROUTES[pathname];
       Promise.resolve(getApiHandler(apiName)(req, res)).catch((err) => {
         console.error('[server] api error', err);
         if (!res.headersSent) send(res, 500, JSON.stringify({ ok: false, code: 'server_error' }), { 'Content-Type': 'application/json; charset=utf-8' });
@@ -93,7 +99,7 @@ function createServer() {
       return send(res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
     }
 
-    let rel = pathname === '/' ? '/index.html' : pathname;
+    let rel = pathname === '/' ? '/index.html' : (pathname === '/en' ? '/en/index.html' : pathname);
     if (rel.endsWith('/')) rel += 'index.html';
     const full = safeStaticPath(rel);
     if (!full) return send(res, 400, 'Bad Request');
